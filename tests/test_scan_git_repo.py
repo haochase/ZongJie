@@ -159,6 +159,20 @@ class ScanGitRepoTests(unittest.TestCase):
             self.assertNotIn("node_modules/README.md", paths)
             self.assertEqual(paths[:2], ["CHANGELOG.md", "README.md"])
 
+    def test_utf8_bom_is_removed_from_document_context(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            target = Path(directory) / "README.md"
+            target.write_bytes(b"\xef\xbb\xbf# Title\n\nBody text\n")
+            fixture.run("add", "README.md")
+            fixture.run("commit", "-qm", "docs: bom heading")
+
+            _, result, _ = scan(directory, "--author", "a@example.com")
+
+            document = next(item for item in result["document_sources"] if item["path"] == "README.md")
+            self.assertEqual(document["headings"], ["Title"])
+            self.assertNotIn("\ufeff", document["excerpt"])
+
     def test_low_quality_messages_are_flagged(self):
         with tempfile.TemporaryDirectory() as directory:
             fixture = GitFixture(directory)

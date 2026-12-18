@@ -174,7 +174,7 @@ def rank_commit(commit, paths):
 
 def extract_doc_context(path, cap):
     try:
-        text = path.read_text(encoding="utf-8", errors="replace")
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
     except OSError:
         return [], ""
     headings = []

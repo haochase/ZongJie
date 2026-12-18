@@ -1,0 +1,236 @@
+{
+  "scan_meta": {
+    "repo": "C:\\work\\payments-api",
+    "author_filter": [
+      "Backend Dev <backend.dev@example.test>"
+    ],
+    "time_range": {
+      "since": "2026-10-01",
+      "until": "2026-12-15"
+    },
+    "subpath": null,
+    "warnings": [
+      "multiple authors exist; local Git identity was used, add --author values if aliases were missed",
+      "sensitive paths were skipped"
+    ],
+    "repo_top_authors": [
+      {
+        "author": "Backend Dev <backend.dev@example.test>",
+        "commits": 6
+      },
+      {
+        "author": "Platform Writer <writer@example.test>",
+        "commits": 1
+      }
+    ],
+    "excluded_patterns": [
+      ".env",
+      ".env.*",
+      "*.pem",
+      "*.key",
+      "*.p12",
+      "*.pfx",
+      "id_rsa*",
+      "id_ed25519*",
+      "*secret*",
+      "*token*",
+      "*password*",
+      "*credential*",
+      ".npmrc",
+      ".pypirc",
+      ".netrc"
+    ],
+    "excluded_sensitive_count": 5,
+    "budget": "detailed",
+    "metrics": {
+      "commits_input": 7,
+      "events_output": 6,
+      "output_bytes": 6359,
+      "duration_ms": 166
+    }
+  },
+  "observed_stats": {
+    "commits_scanned": 6,
+    "files_touched": 10,
+    "active_weeks": 6,
+    "candidate_modules": [
+      "CHANGELOG.md",
+      "docs",
+      "scripts",
+      "src/api",
+      "src/auth",
+      "src/config",
+      "src/middleware",
+      "tests/auth",
+      "tests/rate_limit"
+    ]
+  },
+  "candidate_events": [
+    {
+      "commit": "a3d63689349ba85f319b890804bb8e56c8174ee1",
+      "date": "2026-10-14T09:30:00Z",
+      "author": "Backend Dev <backend.dev@example.test>",
+      "title": "feat(auth): rotate refresh tokens",
+      "files_touched": 2,
+      "source_type": "observed",
+      "touched_paths_sample": [
+        "src/api/auth_routes.py",
+        "tests/auth/test_refresh.py"
+      ],
+      "candidate_modules": [
+        "src/api",
+        "tests/auth"
+      ],
+      "signal_quality": "high",
+      "signals": [
+        "conventional_commit",
+        "multi_module_focus"
+      ],
+      "rank_score": 5
+    },
+    {
+      "commit": "bffd269b1d3b6a141756471de195af5b09f28ddb",
+      "date": "2026-10-28T14:00:00Z",
+      "author": "Backend Dev <backend.dev@example.test>",
+      "title": "feat(rate-limit): add account quotas",
+      "files_touched": 3,
+      "source_type": "observed",
+      "touched_paths_sample": [
+        "src/config/limits.yaml",
+        "src/middleware/rate_limit.py",
+        "tests/rate_limit/test_quota.py"
+      ],
+      "candidate_modules": [
+        "src/config",
+        "src/middleware",
+        "tests/rate_limit"
+      ],
+      "signal_quality": "high",
+      "signals": [
+        "conventional_commit",
+        "multi_module_focus"
+      ],
+      "rank_score": 5
+    },
+    {
+      "commit": "052ce4269067bd6700a5149263cae5985b92b93a",
+      "date": "2026-11-27T13:45:00Z",
+      "author": "Backend Dev <backend.dev@example.test>",
+      "title": "docs: record rollout checks",
+      "files_touched": 2,
+      "source_type": "observed",
+      "touched_paths_sample": [
+        "CHANGELOG.md",
+        "docs/auth-rollout.md"
+      ],
+      "candidate_modules": [
+        "CHANGELOG.md",
+        "docs"
+      ],
+      "signal_quality": "medium",
+      "signals": [
+        "multi_module_focus"
+      ],
+      "rank_score": 1
+    },
+    {
+      "commit": "349ac3e557edef8bdd3c61db841cd9f257ba53a9",
+      "date": "2026-12-02T08:10:00Z",
+      "author": "Backend Dev <backend.dev@example.test>",
+      "title": "chore: local test material",
+      "files_touched": 1,
+      "source_type": "observed",
+      "touched_paths_sample": [
+        "scripts/check_refresh.py"
+      ],
+      "candidate_modules": [
+        "scripts"
+      ],
+      "signal_quality": "medium",
+      "signals": [],
+      "rank_score": 0
+    },
+    {
+      "commit": "4fae7d9a8f03e0985b311a826da4c3a5b945d212",
+      "date": "2026-11-06T11:00:00Z",
+      "author": "Backend Dev <backend.dev@example.test>",
+      "title": "update",
+      "files_touched": 2,
+      "source_type": "observed",
+      "touched_paths_sample": [
+        "src/auth/grace_window.py",
+        "src/auth/singleflight.py"
+      ],
+      "candidate_modules": [
+        "src/auth"
+      ],
+      "signal_quality": "low",
+      "signals": [
+        "low_quality_message"
+      ],
+      "rank_score": -3
+    },
+    {
+      "commit": "84c2c9833e1ffe969eef1c137744118612e9fb64",
+      "date": "2026-11-15T16:20:00Z",
+      "author": "Backend Dev <backend.dev@example.test>",
+      "title": "fix bug",
+      "files_touched": 1,
+      "source_type": "observed",
+      "touched_paths_sample": [
+        "src/middleware/rate_limit.py"
+      ],
+      "candidate_modules": [
+        "src/middleware"
+      ],
+      "signal_quality": "low",
+      "signals": [
+        "low_quality_message"
+      ],
+      "rank_score": -3
+    }
+  ],
+  "document_sources": [
+    {
+      "path": "CHANGELOG.md",
+      "role": "period_modified_evidence",
+      "headings": [
+        "Changelog",
+        "Q4 auth and rate-limit review"
+      ],
+      "excerpt": "# Changelog ## Q4 auth and rate-limit review - Added refresh-token rotation and account quota checks. - Redis lock experiment was dropped after local concurrency checks. - Test document records a 25% latency reduction claim pending verification."
+    },
+    {
+      "path": "docs/auth-rollout.md",
+      "role": "period_modified_evidence",
+      "headings": [
+        "Auth rollout checks"
+      ],
+      "excerpt": "# Auth rollout checks The test document records 25% lower latency. Production latency evidence is not attached."
+    },
+    {
+      "path": "README.md",
+      "role": "background_context_only",
+      "headings": [
+        "Payments API"
+      ],
+      "excerpt": "# Payments API Legacy service context for maintainers. - Refresh tokens are issued by the auth service. - Rate limits are configured per account."
+    },
+    {
+      "path": "docs/architecture.md",
+      "role": "background_context_only",
+      "headings": [
+        "Architecture"
+      ],
+      "excerpt": "# Architecture The API has auth middleware and a Redis-backed quota store."
+    },
+    {
+      "path": "docs/ownership.md",
+      "role": "background_context_only",
+      "headings": [
+        "Ownership"
+      ],
+      "excerpt": "# Ownership Auth and quota changes are reviewed by the backend group."
+    }
+  ]
+}
