@@ -1,0 +1,196 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "skills" / "zongjie" / "scripts" / "scan_git_repo.py"
+
+
+class GitFixture:
+    def __init__(self, path):
+        self.path = Path(path)
+        self.env = os.environ.copy()
+        self.env.update({"GIT_AUTHOR_NAME": "Author A", "GIT_AUTHOR_EMAIL": "a@example.com",
+                         "GIT_COMMITTER_NAME": "Author A", "GIT_COMMITTER_EMAIL": "a@example.com"})
+        self.run("init", "-q")
+        self.run("config", "user.name", "Author A")
+        self.run("config", "user.email", "a@example.com")
+
+    def run(self, *args, env=None, check=True):
+        result = subprocess.run(["git", *args], cwd=self.path, env=env or self.env,
+                                text=True, encoding="utf-8", capture_output=True)
+        if check and result.returncode:
+            raise AssertionError(result.stderr)
+        return result
+
+    def commit(self, title, files, date="2026-01-15T12:00:00+00:00", name=None, email=None):
+        for relative, content in files.items():
+            target = self.path / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
+        self.run("add", ".")
+        env = self.env.copy()
+        if name:
+            env.update({"GIT_AUTHOR_NAME": name, "GIT_COMMITTER_NAME": name})
+        if email:
+            env.update({"GIT_AUTHOR_EMAIL": email, "GIT_COMMITTER_EMAIL": email})
+        env.update({"GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date})
+        self.run("commit", "-qm", title, env=env)
+
+
+def scan(repo, *extra, env=None):
+    result = subprocess.run([sys.executable, str(SCRIPT), "--repo", str(repo), *extra],
+                            cwd=ROOT, env=env, text=True, encoding="utf-8", capture_output=True)
+    return result.returncode, json.loads(result.stdout), result.stdout
+
+
+class ScanGitRepoTests(unittest.TestCase):
+    def test_chinese_paths_and_messages_are_utf8(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            fixture.commit("新增中文模块", {"功能/说明.txt": "内容"})
+            code, result, stdout = scan(directory, "--author", "a@example.com")
+            self.assertEqual(code, 0)
+            self.assertIn("新增中文模块", stdout)
+            self.assertIn("功能/说明.txt", stdout)
+            self.assertNotIn("\\347", stdout)
+            self.assertEqual(result["observed_stats"]["files_touched"], 1)
+            self.assertTrue(all(event["source_type"] == "observed"
+                                for event in result["candidate_events"]))
+
+    def test_sensitive_paths_are_excluded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            fixture.commit("feat: credentials", {".env": "x", "secrets/api_token.txt": "x", "cert.pem": "x"})
+            code, result, stdout = scan(directory, "--author", "a@example.com")
+            self.assertEqual(code, 0)
+            self.assertGreater(result["scan_meta"]["excluded_sensitive_count"], 0)
+            self.assertNotIn("api_token.txt", stdout)
+            self.assertNotIn("cert.pem", stdout)
+            for event in result["candidate_events"]:
+                self.assertNotIn(".env", event["touched_paths_sample"])
+            self.assertEqual(result["observed_stats"]["files_touched"], 0)
+
+    def test_author_safety_and_no_merges(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            fixture.commit("feat: personal", {"src/personal.py": "a"})
+            fixture.run("checkout", "-qb", "upstream")
+            fixture.commit("feat: upstream", {"upstream/file%02d.py" % i: "b" for i in range(15)},
+                           name="Author B", email="b@example.com")
+            fixture.run("checkout", "-q", "master")
+            fixture.run("merge", "--no-ff", "-m", "merge upstream", "upstream")
+            code, result, _ = scan(directory, "--author", "a@example.com")
+            self.assertEqual(code, 0)
+            self.assertEqual(result["observed_stats"]["files_touched"], 1)
+            self.assertNotIn("upstream", " ".join(result["observed_stats"]["candidate_modules"]))
+            fixture.run("config", "user.name", "Unmatched")
+            fixture.run("config", "user.email", "nobody@example.com")
+            _, refused, _ = scan(directory)
+            self.assertEqual(refused["observed_stats"]["commits_scanned"], 0)
+            self.assertTrue(any("specify --author" in item for item in refused["scan_meta"]["warnings"]))
+
+    def test_global_identity_selects_one_author_and_warns_about_aliases(self):
+        with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as config_directory:
+            fixture = GitFixture(directory)
+            fixture.commit("feat: A work", {"a.txt": "a"})
+            fixture.commit("feat: B work", {"b.txt": "b"}, name="Author B", email="b@example.com")
+            fixture.run("config", "--local", "--unset-all", "user.name", check=False)
+            fixture.run("config", "--local", "--unset-all", "user.email", check=False)
+            global_config = Path(config_directory) / "gitconfig"
+            fixture.run("config", "--file", str(global_config), "user.name", "Author B")
+            fixture.run("config", "--file", str(global_config), "user.email", "b@example.com")
+            env = fixture.env.copy()
+            env["GIT_CONFIG_GLOBAL"] = str(global_config)
+            _, result, _ = scan(directory, env=env)
+            self.assertEqual(result["observed_stats"]["commits_scanned"], 1)
+            self.assertEqual(result["candidate_events"][0]["author"], "Author B <b@example.com>")
+            self.assertTrue(any("multiple authors exist" in warning
+                                for warning in result["scan_meta"]["warnings"]))
+
+    def test_multiple_author_values_combine(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            fixture.commit("feat: work", {"a.txt": "a"})
+            fixture.commit("fix: personal", {"b.txt": "b"}, name="Author A", email="personal@example.com")
+            code, result, _ = scan(directory, "--author", "a@example.com", "--author", "personal@example.com")
+            self.assertEqual(code, 0)
+            self.assertEqual(result["observed_stats"]["commits_scanned"], 2)
+
+    def test_time_subpath_and_document_roles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            fixture.commit("feat: old", {"README.md": "# Old"}, date="2025-01-01T12:00:00+00:00")
+            fixture.commit("docs: changelog", {"CHANGELOG.md": "# Current", "src/current.py": "x"},
+                           date="2026-02-01T12:00:00+00:00")
+            fixture.commit("feat: outside", {"other/out.py": "x"}, date="2026-02-02T12:00:00+00:00")
+            _, result, _ = scan(directory, "--author", "a@example.com", "--since", "2026-01-01",
+                                "--until", "2026-12-31", "--subpath", "src")
+            self.assertEqual(result["observed_stats"]["commits_scanned"], 1)
+            roles = {item["path"]: item["role"] for item in result["document_sources"]}
+            self.assertEqual(roles["README.md"], "background_context_only")
+            self.assertEqual(roles["CHANGELOG.md"], "period_modified_evidence")
+
+    def test_active_weeks_use_iso_week_pairs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            fixture.commit("feat: week one", {"one.txt": "1"}, date="2026-12-01T12:00:00+00:00")
+            fixture.commit("feat: week three", {"three.txt": "3"}, date="2026-12-15T12:00:00+00:00")
+            _, result, _ = scan(directory, "--author", "a@example.com")
+            self.assertEqual(result["observed_stats"]["active_weeks"], 2)
+
+    def test_document_discovery_uses_tracked_files_and_budget(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            files = {"README.md": "# Root", "CHANGELOG.md": "# Changes"}
+            files.update({"docs/doc%02d.md" % i: "# Doc %02d" % i for i in range(10)})
+            fixture.commit("docs: add docs", files)
+            untracked = Path(directory) / "node_modules" / "README.md"
+            untracked.parent.mkdir(parents=True)
+            untracked.write_text("# Untracked dependency", encoding="utf-8")
+            _, compact, _ = scan(directory, "--author", "a@example.com", "--budget", "compact")
+            self.assertLessEqual(len(compact["document_sources"]), 4)
+            paths = [item["path"] for item in compact["document_sources"]]
+            self.assertNotIn("node_modules/README.md", paths)
+            self.assertEqual(paths[:2], ["CHANGELOG.md", "README.md"])
+
+    def test_low_quality_messages_are_flagged(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            fixture.commit("update", {"x.txt": "x"})
+            fixture.commit("111", {"y.txt": "y"})
+            _, result, _ = scan(directory, "--author", "a@example.com")
+            self.assertTrue(all(event["signal_quality"] == "low" for event in result["candidate_events"]))
+
+    def test_out_file_air_gap_and_determinism(self):
+        with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as output_directory:
+            fixture = GitFixture(directory)
+            fixture.commit("feat: private module title", {"module/feature.py": "x", "README.md": "# Private heading"})
+            output = Path(output_directory) / "preview.json"
+            code, status, stdout = scan(directory, "--author", "a@example.com", "--out-file", str(output))
+            self.assertEqual(code, 0)
+            self.assertEqual(status["status"], "ok")
+            self.assertNotIn("private module title", stdout)
+            self.assertNotIn("module/feature.py", stdout)
+            self.assertNotIn("Private heading", stdout)
+            first = json.loads(output.read_text(encoding="utf-8"))
+            _, second, _ = scan(directory, "--author", "a@example.com")
+            first["scan_meta"]["metrics"].pop("duration_ms", None)
+            second["scan_meta"]["metrics"].pop("duration_ms", None)
+            self.assertEqual(first, second)
+
+    def test_non_git_directory_returns_structured_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            code, result, stdout = scan(directory)
+            self.assertNotEqual(code, 0)
+            self.assertEqual(result["status"], "error")
+            self.assertNotIn("Traceback", stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
