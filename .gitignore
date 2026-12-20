@@ -1,6 +1,18 @@
 # Local zongjie ledger & test artifacts
 .zongjie/
 
+# Local OpenCode installation and runtime state
+.tools/
+.cache/
+.opencode-data/
+.opencode-config/
+.opencode-cache/
+.opencode-state/
+.opencode-tmp/
+.opencode/
+.eval-repos/
+.eval-repos-results/
+
 # Python / OS temp files
 __pycache__/
 *.py[cod]

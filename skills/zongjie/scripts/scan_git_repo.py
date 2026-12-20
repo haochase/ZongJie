@@ -15,7 +15,14 @@ from pathlib import Path
 
 SENSITIVE_PATTERNS = [
     ".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*",
-    "id_ed25519*", "*secret*", "*token*", "*password*", "*credential*",
+    "id_ed25519*", "secret", "secret.*", "secrets", "secrets.*",
+    "*secret*.env", "*secret*.txt", "*secret*.json", "*secret*.yaml", "*secret*.yml",
+    "token", "token.*", "*token*.env", "*token*.txt", "*token*.json",
+    "*token*.yaml", "*token*.yml", "password", "password.*", "*password*.env",
+    "*password*.txt", "*password*.json", "*password*.yaml", "*password*.yml",
+    "credential", "credentials", "credential.*", "credentials.*", "*credential*.env",
+    "*credential*.txt", "*credential*.json", "*credential*.yaml", "*credential*.yml",
+    "*.secret", "*.token", "*.password", "*.credential",
     ".npmrc", ".pypirc", ".netrc",
 ]
 BUDGETS = {
@@ -106,6 +113,14 @@ def commit_display(commit):
     return "%s <%s>" % (commit["author_name"], commit["author_email"])
 
 
+def classify_author(author):
+    lowered = author.strip().lower()
+    if any(token in lowered for token in ("bot", "dependabot", "renovate", "github-actions",
+                                          "noreply", "daemon", "scripty")):
+        return "automation"
+    return "human_or_unclassified"
+
+
 def author_matches(commit, filters):
     if not filters:
         return False
@@ -176,14 +191,52 @@ def extract_doc_context(path, cap):
     try:
         text = path.read_text(encoding="utf-8-sig", errors="replace")
     except OSError:
-        return [], ""
+        return [], "", 0, 0, 0
     headings = []
-    for line in text.splitlines():
+    lines = text.splitlines()
+    for line in lines:
         match = re.match(r"^\s{0,3}(#{1,6})\s+(.+?)\s*$", line)
         if match:
             headings.append(match.group(2))
-    excerpt = " ".join(line.strip() for line in text.splitlines() if line.strip())[:cap]
-    return headings[:20], excerpt
+    excerpt = " ".join(line.strip() for line in lines if line.strip())[:cap]
+    excerpt_line_start = 0
+    excerpt_line_end = 0
+    consumed = 0
+    for index, line in enumerate(lines, start=1):
+        if not line.strip():
+            continue
+        if excerpt_line_start == 0:
+            excerpt_line_start = index
+        consumed += len(line.strip()) + 1
+        excerpt_line_end = index
+        if consumed >= cap:
+            break
+    return headings[:20], excerpt, len(lines), excerpt_line_start, excerpt_line_end
+
+
+def release_markers(repo, since, until):
+    result = run_git(repo, [
+        "tag", "--sort=-creatordate",
+        "--format=%(refname:short)|%(creatordate:iso-strict)",
+    ])
+    markers = []
+    for line in result.stdout.splitlines():
+        fields = line.split("|", 1)
+        if len(fields) != 2:
+            continue
+        name, date_text = fields
+        try:
+            marker_date = datetime.date.fromisoformat(date_text[:10])
+        except ValueError:
+            continue
+        if since and marker_date < since:
+            continue
+        if until and marker_date > until:
+            continue
+        markers.append({"tag": name, "date": date_text, "source_type": "observed"})
+        if len(markers) >= 20:
+            break
+    return markers
 
 
 def auto_documents(tracked, subpath):
@@ -219,6 +272,17 @@ def build_scan(args):
     check = run_git(repo, ["rev-parse", "--is-inside-work-tree"])
     if check.returncode != 0 or check.stdout.strip() != "true":
         raise ScanError("repo is not a Git work tree")
+    root_result = run_git(repo, ["rev-parse", "--show-toplevel"])
+    if root_result.returncode != 0:
+        raise ScanError("unable to resolve the Git work-tree root")
+    try:
+        git_root = Path(root_result.stdout.strip()).expanduser().resolve()
+    except OSError as exc:
+        raise ScanError("unable to resolve the Git work-tree root") from exc
+    if git_root != repo:
+        raise ScanError(
+            "repo path must be the Git work-tree root; use --subpath to scan a directory inside it"
+        )
     since = parse_date(args.since, "--since")
     until = parse_date(args.until, "--until")
     if since and until and since > until:
@@ -266,6 +330,8 @@ def build_scan(args):
     top_counter = Counter(commit_display(commit) for commit in scoped_commits)
     top_authors = [{"author": name, "commits": count}
                    for name, count in sorted(top_counter.items(), key=lambda pair: (-pair[1], pair[0].lower()))[:5]]
+    for author in top_authors:
+        author["classification"] = classify_author(author["author"])
     warnings = []
     if not commits:
         warnings.append("repository has no commits in the requested window")
@@ -296,10 +362,14 @@ def build_scan(args):
     event_rows = []
     for commit in matched:
         score, signals, quality = rank_commit(commit, commit["paths"])
+        source_id = "event:" + commit["sha"]
         event_rows.append({
-            "commit": commit["sha"], "date": commit["date"], "author": commit_display(commit),
+            "source_id": source_id, "commit": commit["sha"], "date": commit["date"],
+            "author": commit_display(commit),
+            "author_classification": classify_author(commit_display(commit)),
             "title": commit["title"], "files_touched": len(commit["paths"]),
             "source_type": "observed",
+            "source_refs": [source_id],
             "touched_paths_sample": sorted(commit["paths"])[:20],
             "candidate_modules": module_names(commit["paths"]),
             "signal_quality": quality, "signals": signals, "rank_score": score,
@@ -314,6 +384,9 @@ def build_scan(args):
     stats = {
         "commits_scanned": len(matched), "files_touched": len(all_paths),
         "active_weeks": len(active_weeks), "candidate_modules": module_names(all_paths),
+        "candidate_events_total": len(event_rows),
+        "candidate_events_returned": len(events),
+        "candidate_events_omitted": max(0, len(event_rows) - len(events)),
     }
 
     tracked = set(git_tracked(repo))
@@ -341,12 +414,19 @@ def build_scan(args):
     for relative in sorted(docs, key=lambda value: (value.lower(), value)):
         if sensitive_path(relative) or (tracked and relative not in tracked and relative not in explicit_relative):
             continue
-        headings, excerpt = extract_doc_context(repo / relative, budget["excerpt"])
+        headings, excerpt, line_count, excerpt_line_start, excerpt_line_end = extract_doc_context(
+            repo / relative, budget["excerpt"]
+        )
         period_modified = document_modified_by_author(repo, relative, matched_all)
         doc_rows.append({
+            "source_id": "doc:" + relative,
             "path": relative,
             "role": "period_modified_evidence" if period_modified else "background_context_only",
             "headings": headings, "excerpt": excerpt,
+            "line_count": line_count,
+            "excerpt_line_start": excerpt_line_start,
+            "excerpt_line_end": excerpt_line_end,
+            "source_refs": ["doc:" + relative],
         })
     doc_rows.sort(key=lambda item: (
         0 if item["role"] == "period_modified_evidence" and "/" not in item["path"] and (
@@ -364,13 +444,20 @@ def build_scan(args):
 
     metrics = {
         "commits_input": len(scoped_commits), "events_output": len(events),
+        "event_rows_total": len(event_rows), "documents_output": len(doc_rows),
         "output_bytes": 0, "duration_ms": 0,
     }
     scan_meta = {
         "repo": str(repo), "author_filter": selected_filters,
         "time_range": {"since": args.since, "until": args.until},
         "subpath": subpath, "warnings": warnings,
-        "repo_top_authors": top_authors, "excluded_patterns": SENSITIVE_PATTERNS,
+        "repo_top_authors": top_authors,
+        "author_filter_classification": [
+            {"author": value, "classification": classify_author(value)}
+            for value in selected_filters
+        ],
+        "release_markers": release_markers(repo, since, until),
+        "excluded_patterns": SENSITIVE_PATTERNS,
         "excluded_sensitive_count": excluded_count, "budget": args.budget,
         "metrics": metrics,
     }

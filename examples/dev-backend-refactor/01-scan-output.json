@@ -24,30 +24,52 @@
       }
     ],
     "excluded_patterns": [
-      ".env",
-      ".env.*",
+      ".env*",
       "*.pem",
       "*.key",
       "*.p12",
       "*.pfx",
       "id_rsa*",
       "id_ed25519*",
-      "*secret*",
-      "*token*",
-      "*password*",
-      "*credential*",
+      "*.secret",
+      "*.token",
+      "*.password",
+      "*.credential",
       ".npmrc",
       ".pypirc",
-      ".netrc"
+      ".netrc",
+      "secret*.json",
+      "token*.json",
+      "password*.json",
+      "credential*.json",
+      "secret*.yaml",
+      "token*.yaml",
+      "password*.yaml",
+      "credential*.yaml",
+      "secret*.yml",
+      "token*.yml",
+      "password*.yml",
+      "credential*.yml",
+      "secret*.txt",
+      "token*.txt",
+      "password*.txt",
+      "credential*.txt"
     ],
     "excluded_sensitive_count": 5,
     "budget": "detailed",
     "metrics": {
       "commits_input": 7,
       "events_output": 6,
-      "output_bytes": 6359,
-      "duration_ms": 166
-    }
+      "output_bytes": 9215,
+      "duration_ms": 166,
+      "candidate_events_total": 6,
+      "candidate_events_returned": 6,
+      "candidate_events_omitted": 0
+    },
+    "author_filter_classification": {
+      "Backend Dev <backend.dev@example.test>": "human_or_unclassified"
+    },
+    "release_markers": []
   },
   "observed_stats": {
     "commits_scanned": 6,
@@ -63,7 +85,11 @@
       "src/middleware",
       "tests/auth",
       "tests/rate_limit"
-    ]
+    ],
+    "candidate_events_total": 6,
+    "candidate_events_returned": 6,
+    "candidate_events_omitted": 0,
+    "release_markers": []
   },
   "candidate_events": [
     {
@@ -86,7 +112,12 @@
         "conventional_commit",
         "multi_module_focus"
       ],
-      "rank_score": 5
+      "rank_score": 5,
+      "source_id": "event:a3d63689349ba85f319b890804bb8e56c8174ee1",
+      "source_refs": [
+        "event:a3d63689349ba85f319b890804bb8e56c8174ee1"
+      ],
+      "author_classification": "human_or_unclassified"
     },
     {
       "commit": "bffd269b1d3b6a141756471de195af5b09f28ddb",
@@ -110,7 +141,12 @@
         "conventional_commit",
         "multi_module_focus"
       ],
-      "rank_score": 5
+      "rank_score": 5,
+      "source_id": "event:bffd269b1d3b6a141756471de195af5b09f28ddb",
+      "source_refs": [
+        "event:bffd269b1d3b6a141756471de195af5b09f28ddb"
+      ],
+      "author_classification": "human_or_unclassified"
     },
     {
       "commit": "052ce4269067bd6700a5149263cae5985b92b93a",
@@ -131,7 +167,12 @@
       "signals": [
         "multi_module_focus"
       ],
-      "rank_score": 1
+      "rank_score": 1,
+      "source_id": "event:052ce4269067bd6700a5149263cae5985b92b93a",
+      "source_refs": [
+        "event:052ce4269067bd6700a5149263cae5985b92b93a"
+      ],
+      "author_classification": "human_or_unclassified"
     },
     {
       "commit": "349ac3e557edef8bdd3c61db841cd9f257ba53a9",
@@ -148,7 +189,12 @@
       ],
       "signal_quality": "medium",
       "signals": [],
-      "rank_score": 0
+      "rank_score": 0,
+      "source_id": "event:349ac3e557edef8bdd3c61db841cd9f257ba53a9",
+      "source_refs": [
+        "event:349ac3e557edef8bdd3c61db841cd9f257ba53a9"
+      ],
+      "author_classification": "human_or_unclassified"
     },
     {
       "commit": "4fae7d9a8f03e0985b311a826da4c3a5b945d212",
@@ -168,7 +214,12 @@
       "signals": [
         "low_quality_message"
       ],
-      "rank_score": -3
+      "rank_score": -3,
+      "source_id": "event:4fae7d9a8f03e0985b311a826da4c3a5b945d212",
+      "source_refs": [
+        "event:4fae7d9a8f03e0985b311a826da4c3a5b945d212"
+      ],
+      "author_classification": "human_or_unclassified"
     },
     {
       "commit": "84c2c9833e1ffe969eef1c137744118612e9fb64",
@@ -187,7 +238,12 @@
       "signals": [
         "low_quality_message"
       ],
-      "rank_score": -3
+      "rank_score": -3,
+      "source_id": "event:84c2c9833e1ffe969eef1c137744118612e9fb64",
+      "source_refs": [
+        "event:84c2c9833e1ffe969eef1c137744118612e9fb64"
+      ],
+      "author_classification": "human_or_unclassified"
     }
   ],
   "document_sources": [
@@ -198,7 +254,11 @@
         "Changelog",
         "Q4 auth and rate-limit review"
       ],
-      "excerpt": "# Changelog ## Q4 auth and rate-limit review - Added refresh-token rotation and account quota checks. - Redis lock experiment was dropped after local concurrency checks. - Test document records a 25% latency reduction claim pending verification."
+      "excerpt": "# Changelog ## Q4 auth and rate-limit review - Added refresh-token rotation and account quota checks. - Redis lock experiment was dropped after local concurrency checks. - Test document records a 25% latency reduction claim pending verification.",
+      "source_id": "doc:CHANGELOG.md",
+      "source_refs": [
+        "doc:CHANGELOG.md"
+      ]
     },
     {
       "path": "docs/auth-rollout.md",
@@ -206,7 +266,11 @@
       "headings": [
         "Auth rollout checks"
       ],
-      "excerpt": "# Auth rollout checks The test document records 25% lower latency. Production latency evidence is not attached."
+      "excerpt": "# Auth rollout checks The test document records 25% lower latency. Production latency evidence is not attached.",
+      "source_id": "doc:docs/auth-rollout.md",
+      "source_refs": [
+        "doc:docs/auth-rollout.md"
+      ]
     },
     {
       "path": "README.md",
@@ -214,7 +278,11 @@
       "headings": [
         "Payments API"
       ],
-      "excerpt": "# Payments API Legacy service context for maintainers. - Refresh tokens are issued by the auth service. - Rate limits are configured per account."
+      "excerpt": "# Payments API Legacy service context for maintainers. - Refresh tokens are issued by the auth service. - Rate limits are configured per account.",
+      "source_id": "doc:README.md",
+      "source_refs": [
+        "doc:README.md"
+      ]
     },
     {
       "path": "docs/architecture.md",
@@ -222,7 +290,11 @@
       "headings": [
         "Architecture"
       ],
-      "excerpt": "# Architecture The API has auth middleware and a Redis-backed quota store."
+      "excerpt": "# Architecture The API has auth middleware and a Redis-backed quota store.",
+      "source_id": "doc:docs/architecture.md",
+      "source_refs": [
+        "doc:docs/architecture.md"
+      ]
     },
     {
       "path": "docs/ownership.md",
@@ -230,7 +302,11 @@
       "headings": [
         "Ownership"
       ],
-      "excerpt": "# Ownership Auth and quota changes are reviewed by the backend group."
+      "excerpt": "# Ownership Auth and quota changes are reviewed by the backend group.",
+      "source_id": "doc:docs/ownership.md",
+      "source_refs": [
+        "doc:docs/ownership.md"
+      ]
     }
   ]
 }

@@ -53,13 +53,17 @@ git log --author="<name-or-email>" --since="YYYY-MM-DD" --until="YYYY-MM-DD" --s
 
 ### Step 3: Report Generation
 
-只有用户确认、补充或明确跳过 Step 2 问题后，才加载 `references/profiles/developer.md`。按该模板生成约 800 字项目阶段复盘和不超过 300 字的口头/周报摘要。保留来源、限制、冲突和未验证状态。跳过问题时使用有边界的表述，例如“材料显示完成了相关开发，具体线上效果待补充”。
+只有用户确认、补充或明确跳过 Step 2 问题后，才加载 `references/profiles/developer.md`。按该模板生成约 800 字项目阶段复盘和不超过 300 字的口头/周报摘要。关键事实、数字、结果和影响性表达必须使用 `[[event:<commit-sha>]]` 或 `[[doc:<relative-path>]]` 绑定来源。保留来源、限制、冲突和未验证状态。跳过问题时使用有边界的表述，例如“材料显示完成了相关开发，具体线上效果待补充”。
 
 ## JSON citation contract
 
-只引用扫描器实际输出的键。顶层键是 `scan_meta`、`observed_stats`、`candidate_events`、`document_sources`。扫描元数据包括 `repo`、`author_filter`、`time_range`、`subpath`、`warnings`、`repo_top_authors`、`excluded_patterns`、`excluded_sensitive_count`、`budget`、`metrics`。统计键包括 `commits_scanned`、`files_touched`、`active_weeks`、`candidate_modules`。
+只引用扫描器实际输出的键。顶层键是 `scan_meta`、`observed_stats`、`candidate_events`、`document_sources`。扫描元数据包括 `repo`、`author_filter`、`author_filter_classification`、`time_range`、`subpath`、`warnings`、`repo_top_authors`、`excluded_patterns`、`excluded_sensitive_count`、`budget`、`release_markers`、`metrics`。统计键包括 `commits_scanned`、`files_touched`、`active_weeks`、`candidate_modules`、`candidate_events_total`、`candidate_events_returned`、`candidate_events_omitted`。
 
-候选事件键包括 `commit`、`date`、`author`、`title`、`files_touched`、`source_type`、`touched_paths_sample`、`candidate_modules`、`signal_quality`、`signals`、`rank_score`。文档来源键包括 `path`、`role`、`headings`、`excerpt`。不要把统计数量写成业务结果。
+候选事件键包括 `source_id`、`source_refs`、`commit`、`date`、`author`、`author_classification`、`title`、`files_touched`、`source_type`、`touched_paths_sample`、`candidate_modules`、`signal_quality`、`signals`、`rank_score`。文档来源键包括 `source_id`、`source_refs`、`path`、`role`、`headings`、`excerpt`、`line_count`、`excerpt_line_start`、`excerpt_line_end`。不要把统计数量写成业务结果。
+
+扫描器也会为候选事件和文档提供稳定的 `source_id`。报告中的事实、数字和结果句使用 `[[event:<commit-sha>]]` 或 `[[doc:<relative-path>]]` 引用来源。可以使用 `python "<skill-dir>/scripts/validate_report.py" --report <report.md> --evidence <scan.json> --strict` 检查引用是否存在，以及是否有无引用的数字或结果性表达。
+
+Step 3 生成完成后，优先运行报告校验器。发现未知引用时必须修正。发现无引用的数字、性能、用户、上线或影响性表达时，补来源或改成待确认表述。
 
 ## Privacy and writing boundary
 

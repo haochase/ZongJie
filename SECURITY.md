@@ -12,7 +12,7 @@
 - 通过 `subprocess.run([...], shell=False)` 调用 Git。
 - 对 `--repo` 指向的目标仓库默认只读，不修改业务文件，不主动联网。
 - 读取 Git 提交元数据、变更路径，以及用户指定或自动发现的 Markdown/TXT 文档标题和受预算限制的摘录。脚本忽略业务源代码文件全文。
-- 按文件名或路径段过滤常见敏感模式，包括 `.env*`（脚本中展开为 `.env` 与 `.env.*`）、`*.pem`、`*.key`、`*.p12`、`*.pfx`、`id_rsa*`、`id_ed25519*`、`*secret*`、`*token*`、`*password*`、`*credential*`、`.npmrc`、`.pypirc` 和 `.netrc`。
+- 按文件名或路径段过滤常见敏感材料，包括 `.env*`、`*.pem`、`*.key`、`*.p12`、`*.pfx`、`id_rsa*`、`id_ed25519*`、明确的 `secret`、`token`、`password`、`credential` 文件名，以及这些词与 `.env`、`.txt`、`.json`、`.yaml`、`.yml` 组合的文件名、`*.secret`、`*.token`、`*.password`、`*.credential`、`.npmrc`、`.pypirc` 和 `.netrc`。
 
 这些模式过滤是尽力而为，不能保证 100% 发现或删除所有密钥、个人信息、客户信息或其他敏感内容。被过滤的路径只会记录为排除计数或警告，脚本不会读取其文件正文。
 

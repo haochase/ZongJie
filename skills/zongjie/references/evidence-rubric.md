@@ -25,6 +25,8 @@ shareable_public: false
 
 `observed_facts` 只写可直接定位的提交、作者、日期、路径、候选模块和文档摘录。`candidate_interpretation` 必须保持 `inferred` 与 `user_verified: false`，直到用户确认。`claimed_outcome` 必须保持 `self_reported` 与 `user_verified: false`，除非用户提供可核验结果。冲突保留各自来源、差异和待决方式。默认 `shareable_public: false`，没有用户授权不得公开。
 
+扫描输出中的 `source_id` 是报告引用的稳定标识。候选事件使用 `event:<commit-sha>`，文档使用 `doc:<relative-path>`。正式报告中的事实、数字和结果句应绑定一个或多个来源标识。
+
 ## scan_git_repo.py 的证明边界
 
 扫描器可以证明以下内容。
@@ -51,3 +53,5 @@ shareable_public: false
 禁止使用这些企业套话。
 
 `赋能`、`抓手`、`闭环`、`沉淀`、`组合拳`、`打通底层逻辑`、`显著提升`（没有数字时）。改写成具体动作、范围、来源和待验证结果。
+
+报告完成后使用 `scripts/validate_report.py` 检查未知引用和无引用的数字、性能、上线、用户或影响性表达。校验器发现的问题需要修复后再交付。

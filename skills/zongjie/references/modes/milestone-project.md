@@ -26,6 +26,8 @@ Step 2 的首行固定为 `EVIDENCE_REVIEW_REQUIRED`。随后按下列顺序输�
 
 引用必须使用实际 `commit`、路径、标题和文档路径。`rank_score` 和 `signals` 只说明候选排序，不说明价值。
 
+Step 3 的正式报告使用 `[[event:<commit-sha>]]` 和 `[[doc:<relative-path>]]` 绑定来源。若扫描预算截断候选事件，必须展示 `candidate_events_total`、`candidate_events_returned` 和 `candidate_events_omitted`，避免用户误以为候选列表覆盖全部提交。
+
 ## 作者不匹配警告
 
 当 `scan_meta.warnings` 含有作者匹配为零，或 `repo_top_authors` 显示多个作者而 `author_filter` 为空时，显示以下警告，并暂停个人归因。

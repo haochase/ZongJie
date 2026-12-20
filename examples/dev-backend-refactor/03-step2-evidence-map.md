@@ -6,7 +6,7 @@ EVIDENCE_REVIEW_REQUIRED
 - time: `2026-10-01 ~ 2026-12-15`
 - subpath: `null`
 - author: `Backend Dev <backend.dev@example.test>`
-- exclusions: `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `id_ed25519*`, `*secret*`, `*token*`, `*password*`, `*credential*`, `.npmrc`, `.pypirc`, `.netrc`
+- exclusions: `.env*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `id_ed25519*`, `*.secret`, `*.token`, `*.password`, `*.credential`, `.npmrc`, `.pypirc`, `.netrc`, plus sensitive names combined with common `.txt/.json/.yaml/.yml` extensions
 - warnings: `multiple authors exist; local Git identity was used, add --author values if aliases were missed`; `sensitive paths were skipped`
 - repo_top_authors: `Backend Dev <backend.dev@example.test>` 6 次，`Platform Writer <writer@example.test>` 1 次
 - observed_stats: `commits_scanned=6`, `files_touched=10`, `active_weeks=6`; candidate modules 为 `CHANGELOG.md`, `docs`, `scripts`, `src/api`, `src/auth`, `src/config`, `src/middleware`, `tests/auth`, `tests/rate_limit`
@@ -15,12 +15,12 @@ EVIDENCE_REVIEW_REQUIRED
 
 | 提交/文档来源 | 观察到的内容 | 可复核字段 |
 | --- | --- | --- |
-| `a3d63689349ba85f319b890804bb8e56c8174ee1` | 2026-10-14，`feat(auth): rotate refresh tokens`，触及 `src/api/auth_routes.py` 与 `tests/auth/test_refresh.py`，候选模块 `src/api`、`tests/auth`。`source_type=observed`，`signal_quality=high`，信号为 `conventional_commit`、`multi_module_focus`，排序分 `5`。 | `candidate_events[0].commit/date/title/touched_paths_sample/candidate_modules/source_type/signal_quality/signals/rank_score` |
+| `a3d63689349ba85f319b890804bb8e56c8174ee1` [[event:a3d63689349ba85f319b890804bb8e56c8174ee1]] | 2026-10-14，`feat(auth): rotate refresh tokens`，触及 `src/api/auth_routes.py` 与 `tests/auth/test_refresh.py`，候选模块 `src/api`、`tests/auth`。`source_type=observed`，`signal_quality=high`，信号为 `conventional_commit`、`multi_module_focus`，排序分 `5`。 | `candidate_events[0].commit/date/title/touched_paths_sample/candidate_modules/source_type/signal_quality/signals/rank_score` |
 | `bffd269b1d3b6a141756471de195af5b09f28ddb` | 2026-10-28，`feat(rate-limit): add account quotas`，触及 `src/config/limits.yaml`、`src/middleware/rate_limit.py`、`tests/rate_limit/test_quota.py`。`source_type=observed`，`signal_quality=high`，排序分 `5`。 | `candidate_events[1]` |
 | `4fae7d9a8f03e0985b311a826da4c3a5b945d212` | 2026-11-06，标题为 `update`，触及 `src/auth/grace_window.py`、`src/auth/singleflight.py`。`signal_quality=low`，只有 `low_quality_message` 信号，排序分 `-3`。 | `candidate_events[4]` |
 | `84c2c9833e1ffe969eef1c137744118612e9fb64` | 2026-11-15，标题为 `fix bug`，触及 `src/middleware/rate_limit.py`。`signal_quality=low`，排序分 `-3`。 | `candidate_events[5]` |
 | `052ce4269067bd6700a5149263cae5985b92b93a` | 2026-11-27，`docs: record rollout checks`，触及 `CHANGELOG.md`、`docs/auth-rollout.md`。 | `candidate_events[2]` |
-| `CHANGELOG.md` | `role=period_modified_evidence`，标题含 `Q4 auth and rate-limit review`，摘录记录 refresh-token、account quota、放弃 Redis lock 和 25% 延迟说法。 | `document_sources[0].path/role/headings/excerpt` |
+| `CHANGELOG.md` [[doc:CHANGELOG.md]] | `role=period_modified_evidence`，标题含 `Q4 auth and rate-limit review`，摘录记录 refresh-token、account quota、放弃 Redis lock 和 25% 延迟说法。 | `document_sources[0].path/role/headings/excerpt` |
 | `docs/auth-rollout.md` | `role=period_modified_evidence`，摘录明确写有 25% lower latency，并说明没有附生产延迟证据。 | `document_sources[1].path/role/headings/excerpt` |
 | `README.md` | `role=background_context_only`，只说明 refresh token 和 account rate limits 的旧背景，不能作为本期完成证据。 | `document_sources[2].path/role/headings/excerpt` |
 

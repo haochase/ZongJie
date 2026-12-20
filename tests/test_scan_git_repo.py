@@ -76,6 +76,33 @@ class ScanGitRepoTests(unittest.TestCase):
                 self.assertNotIn(".env", event["touched_paths_sample"])
             self.assertEqual(result["observed_stats"]["files_touched"], 0)
 
+    def test_normal_source_paths_with_sensitive_words_are_retained(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            fixture.commit("feat: auth and design tokens", {
+                "src/tokenizer.py": "x",
+                "src/design-tokens.ts": "x",
+                "src/secret_filter.ts": "x",
+                "src/password_recovery.py": "x",
+                "src/credentials_manager.py": "x",
+            })
+            _, result, _ = scan(directory, "--author", "a@example.com")
+            self.assertEqual(result["scan_meta"]["excluded_sensitive_count"], 0)
+            self.assertEqual(result["observed_stats"]["files_touched"], 5)
+
+    def test_sensitive_material_extensions_are_excluded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            fixture.commit("feat: private config", {
+                "config/service_token.txt": "x",
+                "config/credentials.json": "x",
+                "config/app.secret": "x",
+                "config/passwords.yaml": "x",
+            })
+            _, result, _ = scan(directory, "--author", "a@example.com")
+            self.assertGreater(result["scan_meta"]["excluded_sensitive_count"], 0)
+            self.assertEqual(result["observed_stats"]["files_touched"], 0)
+
     def test_author_safety_and_no_merges(self):
         with tempfile.TemporaryDirectory() as directory:
             fixture = GitFixture(directory)
@@ -94,6 +121,17 @@ class ScanGitRepoTests(unittest.TestCase):
             _, refused, _ = scan(directory)
             self.assertEqual(refused["observed_stats"]["commits_scanned"], 0)
             self.assertTrue(any("specify --author" in item for item in refused["scan_meta"]["warnings"]))
+
+    def test_git_subdirectory_is_rejected_as_repo_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            fixture.commit("feat: root work", {"src/root.py": "x"})
+            nested = Path(directory) / "src"
+            code, result, stdout = scan(nested, "--author", "a@example.com")
+            self.assertNotEqual(code, 0)
+            self.assertEqual(result["status"], "error")
+            self.assertIn("Git work-tree root", result["error"])
+            self.assertNotIn("Traceback", stdout)
 
     def test_global_identity_selects_one_author_and_warns_about_aliases(self):
         with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as config_directory:
@@ -135,6 +173,34 @@ class ScanGitRepoTests(unittest.TestCase):
             roles = {item["path"]: item["role"] for item in result["document_sources"]}
             self.assertEqual(roles["README.md"], "background_context_only")
             self.assertEqual(roles["CHANGELOG.md"], "period_modified_evidence")
+
+    def test_evidence_ids_coverage_and_document_line_ranges(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            fixture.commit("feat: documented change", {"README.md": "# Title\n\nBody\n"})
+            fixture.run("tag", "v1.0.0")
+            _, result, _ = scan(directory, "--author", "a@example.com")
+            event = result["candidate_events"][0]
+            document = result["document_sources"][0]
+            self.assertEqual(event["source_id"], "event:" + event["commit"])
+            self.assertEqual(event["source_refs"], [event["source_id"]])
+            self.assertEqual(event["author_classification"], "human_or_unclassified")
+            self.assertEqual(document["source_id"], "doc:README.md")
+            self.assertEqual(document["source_refs"], ["doc:README.md"])
+            self.assertGreaterEqual(document["line_count"], 3)
+            self.assertEqual(result["observed_stats"]["candidate_events_total"], 1)
+            self.assertEqual(result["observed_stats"]["candidate_events_omitted"], 0)
+            self.assertEqual(result["scan_meta"]["release_markers"][0]["tag"], "v1.0.0")
+
+    def test_automation_author_classification(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            fixture.commit("chore: sync", {"po/messages.po": "x"},
+                           name="l10n daemon script", email="scripty@example.com")
+            _, result, _ = scan(directory, "--author", "scripty@example.com")
+            self.assertEqual(result["candidate_events"][0]["author_classification"], "automation")
+            self.assertEqual(result["scan_meta"]["author_filter_classification"][0]["classification"],
+                             "automation")
 
     def test_active_weeks_use_iso_week_pairs(self):
         with tempfile.TemporaryDirectory() as directory:
