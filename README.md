@@ -1,14 +1,29 @@
-# zongjie
+<div align="center">
+
+# 🧾 zongjie
 
 ### 把零散的工作痕迹整理得更清晰，把阶段成果总结得更准确，让 AI 更懂你做过什么
 
-`zongjie` 是一个面向 AI 工作流的阶段总结与成果汇编 Skill。它帮助你从项目目录、Git 历史、项目文档和可选的 AI 协作记录中找回真实工作痕迹，先生成可审阅的 Evidence Map，再输出带来源、边界说明和待确认项的阶段总结。
+`zongjie` 是一个面向 AI 工作流的阶段总结与成果汇编 Skill。
 
-[![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/)
-[![Status](https://img.shields.io/badge/status-v0.1.0--alpha-orange.svg)](RELEASE-CHECKLIST.md)
+<p>
+  <a href="https://github.com/haochase/ZongJie/stargazers"><img src="https://img.shields.io/github/stars/haochase/ZongJie?style=flat-square&logo=github" alt="GitHub stars"></a>
+  <a href="https://github.com/haochase/ZongJie/network/members"><img src="https://img.shields.io/github/forks/haochase/ZongJie?style=flat-square&logo=github" alt="GitHub forks"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg?style=flat-square" alt="MIT License"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.8%2B-blue.svg?style=flat-square" alt="Python 3.8+"></a>
+  <a href="RELEASE-CHECKLIST.md"><img src="https://img.shields.io/badge/status-v0.1.0--alpha-orange.svg?style=flat-square" alt="Alpha status"></a>
+</p>
 
-## 项目介绍
+<p>
+  <a href="#-快速开始">🚀 快速开始</a> ·
+  <a href="#-你会得到什么">📦 输出内容</a> ·
+  <a href="#-示例评测与开发检查">🧪 示例评测</a> ·
+  <a href="CONTRIBUTING.md">🤝 参与贡献</a>
+</p>
+
+</div>
+
+## 🎯 项目介绍
 
 很多人到了周报、项目复盘、年度总结或成果汇编时，才发现真正困难的是回忆和整理。重要的工作散落在代码提交、项目文档、测试记录和 AI 对话里，直接让 AI 写总结又容易漏掉事实、混淆归因或补出没有依据的数字。
 
@@ -19,7 +34,7 @@
 
 它把观察到的事实、模型推断和用户自述结果分开记录。提交数量、文件数量和代码统计不会被直接改写成业务收益。
 
-## 快速开始
+## 🚀 快速开始
 
 ### 安装 Skill
 
@@ -70,7 +85,7 @@ python skills/zongjie/scripts/scan_git_repo.py `
   --out-file "C:\work\stage-preview.json"
 ```
 
-## 你会得到什么
+## 📦 你会得到什么
 
 | 阶段 | 输出 | 用途 |
 | --- | --- | --- |
@@ -95,7 +110,7 @@ python skills/zongjie/scripts/validate_report.py `
   --strict
 ```
 
-## 适用场景
+## 🧩 适用场景
 
 - AI 辅助开发后的周报、模块复盘和项目阶段总结
 - 多次排障、重构和方案试错后的过程整理
@@ -105,7 +120,7 @@ python skills/zongjie/scripts/validate_report.py `
 
 当前版本首先验证本地 Git 项目的核心闭环。后续会继续扩展多仓库聚合、阶段快照、日常快速总结、学生项目模板和办公文档输入。
 
-## 当前宿主状态
+## 🌐 当前宿主状态
 
 `zongjie` 的设计目标是适配不同的 AI Agent、Skill 系统和本地工作流。宿主只负责调用流程和生成文本，证据提取、来源绑定和隐私边界由仓库内的脚本与 Skill 规则负责。
 
@@ -116,7 +131,7 @@ python skills/zongjie/scripts/validate_report.py `
 | 其他支持本地 Skill 或命令的宿主 | 可按通用 Skill 文档接入，等待独立实测 |
 | 不支持本地命令的宿主 | 可使用扫描结果和用户确认后的摘要进行手动粘贴降级 |
 
-## 示例、评测与开发检查
+## 🧪 示例、评测与开发检查
 
 - [后端认证与限流复盘示例](examples/dev-backend-refactor/)
 - [公开仓库跨类型评测](evals/public-repos/README.md)
@@ -132,7 +147,7 @@ python skills/zongjie/scripts/validate_report.py `
 
 当前测试基线为 20/20。检查内容包括单元测试、Python 编译、CLI 帮助、差异格式和公开发布目录中的临时文件检查。
 
-## 隐私与证据边界
+## 🔒 隐私与证据边界
 
 - 扫描器默认只读，不主动联网，不读取业务源码全文。
 - 用户可以显式指定仓库、时间范围、子目录、作者和文档。
@@ -142,7 +157,7 @@ python skills/zongjie/scripts/validate_report.py `
 
 完整数据流和漏洞报告方式见 [SECURITY.md](SECURITY.md)。
 
-## 发展路线
+## 🛣️ 发展路线
 
 ### V0.1 Alpha
 
@@ -160,7 +175,7 @@ python skills/zongjie/scripts/validate_report.py `
 
 扩展学生项目模板、办公文档输入和更多 AI Agent 宿主适配。
 
-## 参与贡献
+## 🤝 参与贡献
 
 欢迎阅读 [贡献指南](CONTRIBUTING.md)，通过 Issue 和 Pull Request 参与改进。
 
@@ -175,7 +190,7 @@ python skills/zongjie/scripts/validate_report.py `
 .\scripts\check-release.ps1
 ```
 
-## 许可证
+## 📜 许可证
 
 本项目使用 [MIT License](LICENSE)。
 
