@@ -13,7 +13,8 @@ try {
         skills\zongjie\scripts\validate_report.py `
         skills\zongjie\scripts\save_checkpoint.py `
         skills\zongjie\scripts\rollup_checkpoints.py `
-        skills\zongjie\scripts\scan_documents.py
+        skills\zongjie\scripts\scan_documents.py `
+        skills\zongjie\scripts\render_share_card.py
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE
     }

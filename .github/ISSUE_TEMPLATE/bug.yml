@@ -1,0 +1,27 @@
+name: 问题反馈
+description: 报告安装、触发、扫描或报告引用问题
+title: "[问题] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先删除仓库路径、客户名称、令牌、私有接口和完整会话内容。
+  - type: input
+    id: host
+    attributes:
+      label: Agent 宿主和版本
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 提供命令、输入类型和实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为

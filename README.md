@@ -200,7 +200,7 @@ python skills/zongjie/scripts/scan_documents.py `
 .\scripts\check-release.ps1
 ```
 
-当前测试基线为 25/25。
+当前测试基线为 27/27。
 
 快速记录模式已经提供本地阶段快照脚本。报告完成并确认后，可以保存到 `.zongjie/checkpoints/`：
 
@@ -221,6 +221,14 @@ python skills/zongjie/scripts/rollup_checkpoints.py `
   --out-file .\stage-rollup.md
 ```
 
+如果确认某份快照可以公开分享，可以显式设置 `shareable_public: true` 后生成单文件 HTML 分享卡：
+
+```powershell
+python skills/zongjie/scripts/render_share_card.py `
+  --checkpoint .\.zongjie\checkpoints\public-stage.json `
+  --out-file .\public-stage-card.html
+```
+
 ## 🛣️ 发展路线
 
 ### V0.1 Alpha
@@ -237,7 +245,7 @@ python skills/zongjie/scripts/rollup_checkpoints.py `
 
 ### V0.3+
 
-扩展更多本地文件、AI 对话导出、岗位模板、分享卡和社区案例目录。Markdown/TXT 独立扫描已经提供，后续继续增加任务记录和 Office 文件输入。
+扩展更多本地文件、AI 对话导出、岗位模板、分享卡和社区案例目录。Markdown/TXT 独立扫描与本地 HTML 分享卡已经提供，后续继续增加任务记录和 Office 文件输入。
 
 ## 🤝 参与贡献
 

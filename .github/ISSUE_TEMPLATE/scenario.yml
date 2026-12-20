@@ -1,0 +1,29 @@
+name: 新的工作场景
+description: 分享你希望 zongjie 支持的岗位、材料或输出类型
+title: "[场景] "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请不要粘贴仓库原文、客户信息、API Key 或未脱敏的 Agent 对话。
+  - type: input
+    id: role
+    attributes:
+      label: 岗位或工作类型
+      placeholder: 产品、设计、研究、运营、工程等
+    validations:
+      required: true
+  - type: textarea
+    id: workflow
+    attributes:
+      label: 你希望如何使用
+      description: 描述输入材料、总结时机和希望得到的产物
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: 脱敏示例
+      description: 可以提供简化后的输入与期望输出
