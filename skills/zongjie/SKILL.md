@@ -1,11 +1,11 @@
 ---
 name: zongjie
-description: 用于 stage/project/module recap 的证据约束复盘，建立 evidence map 并生成 /zongjie 草稿。 Use for stage, project, or module recaps with source-linked evidence maps and the /zongjie command.
+description: 用于总结、周报、阶段复盘、项目回顾、成果整理和下一步计划。适用于工程、产品、设计、研究、运营、教育和其他 AI 辅助工作，建立可核对的 evidence map 并生成可继续编辑的总结草稿。 Use for work recaps, weekly updates, project reviews, deliverable summaries, and next-step planning across AI-assisted workflows.
 ---
 
 # zongjie
 
-把 Git 与用户补充材料整理成可核验的项目阶段复盘。默认只读、单仓库、先证据地图后写报告。
+把用户提供的工作材料整理成可核验的阶段总结。当前版本优先读取本地 Git 提交、Markdown/TXT 文档和用户提供的 AI 协作片段，也可以处理用户直接粘贴的材料。默认只读、先证据地图后写报告。宿主可以是任意支持 Agent Skills 或本地命令的 AI 工作流。
 
 ## State machine
 
