@@ -10,7 +10,10 @@ try {
 
     python -m py_compile `
         skills\zongjie\scripts\scan_git_repo.py `
-        skills\zongjie\scripts\validate_report.py
+        skills\zongjie\scripts\validate_report.py `
+        skills\zongjie\scripts\save_checkpoint.py `
+        skills\zongjie\scripts\rollup_checkpoints.py `
+        skills\zongjie\scripts\scan_documents.py
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE
     }

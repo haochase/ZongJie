@@ -5,7 +5,7 @@ description: 用于总结、周报、阶段复盘、项目回顾、成果整理�
 
 # zongjie
 
-把用户提供的工作材料整理成可核验的阶段总结。当前版本优先读取本地 Git 提交、Markdown/TXT 文档和用户提供的 AI 协作片段，也可以处理用户直接粘贴的材料。默认只读、先证据地图后写报告。宿主可以是任意支持 Agent Skills 或本地命令的 AI 工作流。
+把用户提供的工作材料整理成可核验的阶段总结。当前版本优先读取本地 Git 提交、独立 Markdown/TXT 材料和用户提供的 AI 协作片段，也可以处理用户直接粘贴的材料。默认只读、先证据地图后写报告。宿主可以是任意支持 Agent Skills 或本地命令的 AI 工作流。
 
 ## State machine
 
@@ -28,6 +28,8 @@ description: 用于总结、周报、阶段复盘、项目回顾、成果整理�
 仓库在当前工作区之外，或需要写入任何文件时，展示目标路径和写入文件清单，并等待用户明确确认。`scan_git_repo.py` 默认只读。高敏预览使用工作区外的 `--out-file`，只把脱敏后的统计摘要写到 stdout。
 
 扫描命令调用本技能目录下的 `scripts/scan_git_repo.py`（设 `<skill-dir>` 为当前 `SKILL.md` 所在目录）：`python "<skill-dir>/scripts/scan_git_repo.py" --repo <path> [--author <name-or-email>] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--subpath path] [--doc <relative-doc-path>] [--budget compact|standard|detailed] [--out-file <preview-json-path>]`。
+
+没有 Git 仓库时，可以调用 `scripts/scan_documents.py --file <path> [--file <path>]` 或 `scripts/scan_documents.py --root <directory> --pattern "**/*.md"` 读取用户显式选择的 Markdown/TXT 材料。该脚本同样只读，并提供 `source_id` 供报告引用。
 
 若 Python 不可用，提供这个只读降级命令或请用户粘贴结果。
 
@@ -64,6 +66,25 @@ git log --author="<name-or-email>" --since="YYYY-MM-DD" --until="YYYY-MM-DD" --s
 扫描器也会为候选事件和文档提供稳定的 `source_id`。报告中的事实、数字和结果句使用 `[[event:<commit-sha>]]` 或 `[[doc:<relative-path>]]` 引用来源。可以使用 `python "<skill-dir>/scripts/validate_report.py" --report <report.md> --evidence <scan.json> --strict` 检查引用是否存在，以及是否有无引用的数字或结果性表达。
 
 Step 3 生成完成后，优先运行报告校验器。发现未知引用时必须修正。发现无引用的数字、性能、用户、上线或影响性表达时，补来源或改成待确认表述。
+
+### Flash and checkpoint reuse
+
+用户确认报告后，如果希望在后续周报或项目汇总中复用，可以加载 `references/modes/flash.md`，使用本技能目录下的 `scripts/save_checkpoint.py` 保存阶段快照：
+
+```powershell
+python "<skill-dir>/scripts/save_checkpoint.py" `
+  --report .\stage-report.md `
+  --evidence .\stage-preview.json `
+  --title "支付重试阶段" `
+  --period "2026-W52" `
+  --confirmed
+```
+
+多个已确认快照可以使用 `scripts/rollup_checkpoints.py` 汇总。快照默认写入 `.zongjie/checkpoints/`，并标记 `shareable_public: false`。
+
+### Audience variants
+
+当用户指定团队、负责人、客户、作品集或个人成长等读者时，加载 `references/modes/audience-variants.md` 调整结构和语气。所有版本继续复用同一组来源、事实、冲突和未验证边界。
 
 ## Privacy and writing boundary
 

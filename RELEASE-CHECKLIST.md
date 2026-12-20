@@ -4,7 +4,7 @@
 
 ## 当前已完成
 
-- `python -m unittest discover -s tests -v` 通过 20/20 项测试。
+- `python -m unittest discover -s tests -v` 通过 25/25 项测试。
 - `python -m py_compile` 通过扫描器和报告校验器。
 - `scan_git_repo.py --help` 可用，脚本不依赖第三方 Python 包。
 - `scripts/check-release.ps1` 已把测试、编译、CLI 帮助和 `git diff --check` 串成一次检查。
@@ -12,6 +12,9 @@
 - 五类公开 GitHub 仓库已完成扫描器与 OpenCode Step 2 评测，结果记录在 [`evals/public-repos/README.md`](evals/public-repos/README.md)。
 - 敏感路径规则已针对公开仓库误排除问题修正，并有回归测试覆盖。
 - 报告引用校验器已支持 `[[event:<sha>]]` 和 `[[doc:<relative-path>]]`，严格模式会拦截无来源的结果性数字与影响性表述。
+- 工程、产品、设计、研究和运营五类脱敏样例已纳入自动引用校验。
+- 已提供用户确认后的阶段快照保存和基础汇总脚本，并有重复内容去重测试。
+- 已提供独立 Markdown/TXT 材料扫描器，并覆盖来源标识和仓库外预览路径测试。
 - 发布目录不保留原始 OpenCode 会话日志，保留可审阅的重放摘要和评测结论。
 
 ## 公开 Alpha 可以使用的范围

@@ -1,0 +1,1 @@
+{"scan_meta":{"repo":"sample://design"},"candidate_events":[],"document_sources":[{"source_id":"doc:input.md","path":"input.md","role":"period_modified_evidence","headings":["设计过程记录"],"excerpt":"本轮根据可用性反馈调整了信息层级和空状态提示，保留了原有的主操作入口。视觉稿已交付开发评审，移动端细节和无障碍检查还没有完成。"}]}

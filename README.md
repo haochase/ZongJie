@@ -163,6 +163,15 @@ python skills/zongjie/scripts/validate_report.py `
 
 当前版本重点验证 Git 项目和文档材料。产品设计会继续扩展普通文件、AI 对话导出、任务记录和更多工作输入。
 
+没有 Git 仓库时，可以直接扫描用户选定的 Markdown/TXT 材料：
+
+```powershell
+python skills/zongjie/scripts/scan_documents.py `
+  --root "C:\work\project-notes" `
+  --pattern "**/*.md" `
+  --budget detailed
+```
+
 ## 🔒 隐私与证据边界
 
 - 扫描器默认只读，不主动联网，不读取业务源码全文。
@@ -177,8 +186,10 @@ python skills/zongjie/scripts/validate_report.py `
 ## 🧪 示例、评测与开发检查
 
 - [后端认证与限流复盘示例](examples/dev-backend-refactor/)
+- [工程、产品、设计、研究、运营五类样例](examples/role-samples/)
 - [公开仓库跨类型评测](evals/public-repos/README.md)
 - [OpenCode Beta 重放记录](evals/opencode/replay-record.md)
+- [通用安装器冒烟验证](evals/host-install/README.md)
 - [用户试用协议和反馈模板](evals/user-trial/)
 - [产品定位与增长重构研究](docs/research/08-通用定位与增长重构.md)
 - [发布检查清单](RELEASE-CHECKLIST.md)
@@ -189,7 +200,26 @@ python skills/zongjie/scripts/validate_report.py `
 .\scripts\check-release.ps1
 ```
 
-当前测试基线为 20/20。
+当前测试基线为 25/25。
+
+快速记录模式已经提供本地阶段快照脚本。报告完成并确认后，可以保存到 `.zongjie/checkpoints/`：
+
+```powershell
+python skills/zongjie/scripts/save_checkpoint.py `
+  --report .\stage-report.md `
+  --evidence .\stage-preview.json `
+  --title "支付重试阶段" `
+  --period "2026-W52" `
+  --confirmed
+```
+
+后续可以汇总已确认快照：
+
+```powershell
+python skills/zongjie/scripts/rollup_checkpoints.py `
+  --checkpoints-dir .\.zongjie\checkpoints `
+  --out-file .\stage-rollup.md
+```
 
 ## 🛣️ 发展路线
 
@@ -203,11 +233,11 @@ python skills/zongjie/scripts/validate_report.py `
 
 ### V0.2
 
-增加快速记录、阶段快照、跨周期聚合，以及面向不同读者的总结版本。
+增加快速记录、阶段快照、跨周期聚合，以及面向不同读者的总结版本。当前版本已经提供本地快照和基础汇总脚本，后续继续完善宿主内快捷调用和多仓聚合。
 
 ### V0.3+
 
-扩展更多本地文件、AI 对话导出、岗位模板、分享卡和社区案例目录。
+扩展更多本地文件、AI 对话导出、岗位模板、分享卡和社区案例目录。Markdown/TXT 独立扫描已经提供，后续继续增加任务记录和 Office 文件输入。
 
 ## 🤝 参与贡献
 

@@ -1,0 +1,1 @@
+{"scan_meta":{"repo":"sample://research"},"candidate_events":[],"document_sources":[{"source_id":"doc:input.md","path":"input.md","role":"period_modified_evidence","headings":["研究进展记录"],"excerpt":"本阶段完成了数据清洗和第一轮实验，发现样本分布存在偏差。当前结果可以支持继续排查特征选择，无法单独支持最终结论。下一步需要补充对照组和重复实验。"}]}

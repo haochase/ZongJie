@@ -1,0 +1,1 @@
+{"scan_meta":{"repo":"sample://product"},"candidate_events":[],"document_sources":[{"source_id":"doc:input.md","path":"input.md","role":"period_modified_evidence","headings":["产品方案记录"],"excerpt":"本阶段把用户反馈中的批量操作问题整理成需求草案，评审后决定先做筛选和批量确认。权限范围和灰度人群尚未最终确定，需要产品、研发和运营共同确认。"}]}

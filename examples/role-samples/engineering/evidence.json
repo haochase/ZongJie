@@ -1,0 +1,1 @@
+{"scan_meta":{"repo":"sample://engineering"},"candidate_events":[],"document_sources":[{"source_id":"doc:input.md","path":"input.md","role":"period_modified_evidence","headings":["工程迭代记录"],"excerpt":"本周完成了支付重试流程的整理，补充了超时场景测试，并把一次线上告警复现步骤写入排障文档。接口耗时变化没有完整基准，仍需补充压测记录。"}]}
