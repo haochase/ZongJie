@@ -4,10 +4,10 @@
 
 - Host: OpenCode Terminal CLI
 - Version: `2.6.4`
-- Model: `xiaomi-token-plan-cn/mimo-v2.6-pro`
-- Repository: `E:\haochase\ZongJie`
+- Model: 用户配置的模型服务
+- Repository: `<local-repository>`
 - Skill mount: `.opencode/skills/zongjie`
-- Runtime data: E 盘 `XDG_DATA_HOME`、`XDG_CONFIG_HOME`、`XDG_CACHE_HOME`、`XDG_STATE_HOME` 和 `TEMP`
+- Runtime data: 用户指定的本地缓存和配置目录
 
 ## Replay A
 

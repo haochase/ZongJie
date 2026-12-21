@@ -5,7 +5,7 @@
 使用 `skills` CLI 从本地仓库执行以下安装：
 
 ```powershell
-npx --yes skills add E:\haochase\ZongJie `
+npx --yes skills add <local-repository-path> `
   --skill zongjie `
   -a codex `
   -a claude-code `
