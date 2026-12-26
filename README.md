@@ -2,42 +2,64 @@
 
 # 🧾 zongjie
 
-### 让 AI 帮你记住做过的事，把每次工作变成可复用的成果
+### 别让 AI 凭空瞎编你的总结——先从项目记录里理出“证据地图”，再写复盘、述职和周报
 
-`zongjie` 是一个跨 Agent 的工作总结 Skill，帮助你整理阶段记录、周报、项目复盘、成果汇编和下一步计划。
+适用于 Claude Code、Codex、OpenCode、Cursor 等支持 Agent Skills 的工具。只读扫描本地 Git 提交与 Markdown/TXT 工作笔记，把「可查事实」「AI 推断」和「待确认数字」分开核对后，再生成带来源引用的阶段复盘、述职素材、周报草稿与本地快照。
 
 <p>
   <a href="https://github.com/haochase/ZongJie/stargazers"><img src="https://img.shields.io/github/stars/haochase/ZongJie?style=flat-square&logo=github" alt="GitHub stars"></a>
   <a href="https://github.com/haochase/ZongJie/network/members"><img src="https://img.shields.io/github/forks/haochase/ZongJie?style=flat-square&logo=github" alt="GitHub forks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg?style=flat-square" alt="MIT License"></a>
-  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.8%2B-blue.svg?style=flat-square" alt="Python 3.8+"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.8%2B%20Stdlib%20Only-blue.svg?style=flat-square" alt="Python 3.8+ Stdlib Only"></a>
   <a href="RELEASE-CHECKLIST.md"><img src="https://img.shields.io/badge/status-v0.1.0--alpha-orange.svg?style=flat-square" alt="Alpha status"></a>
 </p>
 
 <p>
-  <a href="#-快速开始">🚀 快速开始</a> ·
-  <a href="#-你可以用它做什么">✨ 使用场景</a> ·
-  <a href="#-它如何工作">🧭 工作方式</a> ·
+  <strong>中文</strong> · <a href="#english-quickstart">🌐 English Quickstart</a> |
+  <a href="#-30-秒零准备体验">⚡ 30 秒试吃</a> ·
+  <a href="#-快速安装">🚀 快速安装</a> ·
+  <a href="#-核心演示与证据地图">🧭 核心流程</a> ·
+  <a href="#-隐私与安全审计边界">🔒 隐私边界</a> ·
   <a href="CONTRIBUTING.md">🤝 参与贡献</a>
 </p>
 
 </div>
 
-## 🎯 项目介绍
+---
 
-AI 可以帮你完成很多工作，也可以帮你把这些工作整理成下一份可交付成果。`zongjie` 把项目文件、Git 历史、文档、任务记录和可选的 AI 协作片段组织起来，让你快速得到一份可以继续编辑、核对和分享的总结。
+## 👀 一眼看懂它解决什么问题
 
-你可以在工作结束时说：
+平时用 AI 辅助写代码、推方案干了很多活，到了**项目阶段复盘、年终述职答辩或每周同步**时，记录散落在仓库和笔记里，直接丢给大模型写又容易冒出一堆“性能显著提升、深度赋能”的空话套话，一被追问来源就露馅。
 
-> 根据这次工作的材料，整理完成内容、关键取舍、待确认问题和下一步计划。
+`zongjie` 强制 AI 在动笔前先停下来给你看一张**可核对的证据地图（`EVIDENCE_REVIEW_REQUIRED`）**：
 
-`zongjie` 会先整理工作痕迹，再生成总结草稿。你可以选择周报、阶段复盘、项目回顾、方案演进、成果汇编或其他适合读者的版本。
+![zongjie 32 秒动态流程演示（脱敏/合成演示样例）](docs/assets/zongjie-demo.gif)
 
-## 🚀 快速开始
+![zongjie 三步工作流：从散碎材料到可核对汇报](docs/assets/workflow-3col.png)
 
-### 一行命令安装
+> **为什么它比直接把 `git log` 丢给聊天窗口更稳？**
+> 1. **只读且零第三方依赖**：全部扫描与校验脚本仅使用 Python 3.8+ 标准库，不安装任何第三方包，默认不改业务目录、不主动联网、不读源码全文，可直接审计源码。
+> 2. **防归因串台与无源瞎编**：支持作者/时间/子目录筛选与 `--no-merges`，生成报告前强制停在两栏 Evidence Map 等你删敏和补数，生成后可用 `validate_report.py --strict` 拦截没有来源的数字和夸大表述。
+> 3. **可沉淀的本地快照**：确认后的复盘可存成 `.zongjie/checkpoints/` 快照，月底、结项或年底直接汇总，不再翻一年旧账。
 
-`zongjie` 遵循 [Agent Skills 开放规范](https://agentskills.io/) 和 [skills CLI](https://github.com/vercel-labs/skills)，可以安装到支持该生态的 Agent。
+---
+
+## 🚀 快速安装
+
+### 方式一：最省事版（推荐，复制一句话发给你的 AI 自己装）
+
+直接复制下面这句话，发给你正在用的支持安装 Skill / 执行命令的 AI 工具（如 Claude Code、Codex CLI、OpenCode、Cursor 等）：
+
+```text
+请帮我安装开源 Skill zongjie（仓库地址：https://github.com/haochase/ZongJie ，安装命令参考：npx skills add haochase/ZongJie --skill zongjie）。如果当前环境无法自动安装，请告诉我手动把 skills/zongjie 放到哪个目录；装好后用三句话告诉我怎么开始第一次试用。
+```
+
+### 方式二：自己用一行命令安装
+
+`zongjie` 遵循 [Agent Skills 开放规范](https://agentskills.io/) 和 [skills CLI](https://github.com/vercel-labs/skills)：
+
+- **Windows 用户**：按 `Win` 键搜索打开 **PowerShell**（或“终端”）粘贴回车；
+- **macOS / Linux 用户**：打开 **Terminal（终端）**粘贴回车。
 
 ```bash
 npx skills add haochase/ZongJie --skill zongjie
@@ -49,121 +71,56 @@ npx skills add haochase/ZongJie --skill zongjie
 npx skills add haochase/ZongJie --list
 ```
 
-当前仓库也提供项目级安装脚本：
+也可使用仓库自带的项目级安装脚本（或直接复制 `skills/zongjie` 到宿主本地 Skill 目录）：
 
 ```powershell
 .\scripts\install-skill.ps1 -TargetHost codex -ProjectPath C:\work\your-project
 .\scripts\install-skill.ps1 -TargetHost opencode -ProjectPath C:\work\your-project
 ```
 
-支持本地 Skill 目录的其他 Agent 可以复制 `skills/zongjie`，或使用它们提供的 GitHub/Skill 安装入口。
+---
 
-### 第一次使用
+## ⚡ 30 秒零准备体验
 
-在你的 Agent 中输入：
-
-```text
-帮我总结这段时间的工作，整理完成内容、关键决策、未解决问题和下一步计划。
-```
-
-如果使用本地项目材料，请补充仓库或工作目录、时间范围、目标读者和希望的输出类型。当前版本对本地 Git 项目和 Markdown/TXT 文档提供最完整的支持，也接受用户直接粘贴的工作材料。
-
-## ✨ 你可以用它做什么
-
-| 你正在做的事 | 你可以得到的产物 |
-| --- | --- |
-| 完成一个任务或模块 | 阶段记录、完成事项、遗留问题和下一步 |
-| 每周结束整理工作 | 周报草稿、进展摘要和下周计划 |
-| 推进产品或设计方案 | 方案演进、决策依据、评审问题和交付说明 |
-| 处理工程、测试或研究工作 | 工作过程、验证结果、风险和待补材料 |
-| 结束一个项目或专项 | 项目复盘、成果汇编和不同读者版本 |
-| 准备月度或年度盘点 | 可核对的时间线、阶段成果和后续方向 |
-
-适合工程、产品、设计、测试、运营、研究、教育、咨询、管理以及其他使用 AI 辅助工作的角色。
-
-## 🧭 它如何工作
+还不想直接拿自己的工作仓库测试？装好 Skill 后，直接把下面这段**完全虚构的演示材料**整段复制发给你的 Agent，立刻看它如何停在 `EVIDENCE_REVIEW_REQUIRED` 拦截无依据数字：
 
 ```text
-工作材料
-   ↓
-Evidence Map：工作痕迹、来源、冲突和待确认项
-   ↓ 你确认、补充或跳过问题
-总结草稿：周报、复盘、成果摘要或下一步计划
+请使用 zongjie 处理下面这段虚构的工作记录，先停在 EVIDENCE_REVIEW_REQUIRED 给我列出两栏“证据地图”（指出哪些是有依据的完成事项、哪些数字缺少证据支撑），等我确认后再生成阶段复盘草稿：
+
+- 12-03 提交 a1b2c3d：重构导出接口队列，拆分同步阻塞逻辑为异步任务
+- 12-09 文档 notes/review.md：评审决定暂缓 PDF 渲染，优先保障 CSV 导出稳定性
+- 12-15 提交 e4f5g6h：补齐超时重试与 12 个边界单元测试
+- 口头印象：导出速度好像快了好几倍，线上客诉应该降了不少（还没拉监控报表确认）
 ```
 
-`zongjie` 把观察到的事实、可以讨论的解释和用户自述结果分开整理。重要数字和结果可以绑定到来源，便于你继续核对和修改。
+> 预期效果：左栏只收录有日期/提交/文档依据的 3 项工作痕迹；右栏会把“速度好像快了好几倍、客诉降了不少”单独拎出来标为待确认项并停顿等待你回复。
 
-### 主要输出
+---
 
-- 工作范围与材料清单
-- 可回溯的 Evidence Map
-- 完成痕迹、关键决策和候选解释
-- 未证明结果、冲突和需要补充的信息
-- 阶段总结、周报摘要或成果汇编草稿
-- 可选的下一步计划
+## 🧩 三个高频场景提示词（复制即用）
 
-### 来源引用
-
-报告可以使用以下来源标识：
+### 1. 项目阶段复盘 / 年终述职实绩盘点（最推荐首发体验）
 
 ```text
-[[event:<commit-sha>]]
-[[doc:<relative-path>]]
+请使用 zongjie，帮我梳理当前项目最近 30 天的工作记录（读者是技术负责人，目标是写一份阶段复盘与述职素材）。
+请严格按步骤先展示扫描范围并输出 EVIDENCE_REVIEW_REQUIRED 两栏证据地图（区分客观痕迹与待确认结果），等我核对回复后，再生成复盘初稿和 300 字以内摘要。
 ```
 
-生成报告后可以运行严格校验：
-
-```powershell
-python skills/zongjie/scripts/validate_report.py `
-  --report .\stage-report.md `
-  --evidence .\stage-preview.json `
-  --strict
-```
-
-## 🧩 快速示例
-
-### 工程项目
+### 2. 每周同步周报 + 顺手存阶段快照
 
 ```text
-根据这个项目最近两周的工作，生成一份给团队同步的周报。
-重点说明完成内容、技术取舍、测试情况、风险和下周计划。
+请使用 zongjie，根据这个项目本周的工作材料整理一份给团队同步的周报。
+先列出 Evidence Map 让我确认，完成后生成进展摘要、风险与下周计划，并提示我如何保存为本地阶段快照。
 ```
 
-### 产品或设计工作
+### 3. 没有 Git 仓库：纯 Markdown / TXT 笔记或文档整理（产品 / 设计 / 研究 / 运营）
 
 ```text
-整理这组方案和评审记录，输出方案演进、关键决策、仍需确认的问题，
-并生成一段适合发给项目负责人的阶段摘要。
+请使用 zongjie 扫描我指定的本地 Markdown/TXT 文档目录（无需 Git），整理方案演进、关键决策、仍需确认的问题与下一步计划。
+先输出 Evidence Map 等我删改敏感项后再生成阶段总结。
 ```
 
-### 研究或课程项目
-
-```text
-把这些实验记录和阶段笔记整理成项目进展总结，
-区分已经记录的结果、需要补充的数据和下一步实验计划。
-```
-
-### 日常工作
-
-```text
-根据今天的工作材料，生成一份简短的工作记录，
-保留完成事项、阻塞点和明天最重要的三件事。
-```
-
-## 🌐 适配不同 Agent
-
-`zongjie` 的产品逻辑与具体 Agent 分离，目标是让同一份 Skill 能在不同的 AI 工作流中复用。当前 Codex CLI 和 OpenCode Terminal CLI 已完成流程验证，其他支持 Agent Skills 或本地命令的宿主可以按通用目录接入。
-
-| 接入方式 | 适合的使用方式 |
-| --- | --- |
-| 通用 `skills` CLI | 一条命令安装到多个支持的 Agent |
-| 宿主 Skill 目录 | 复制 `skills/zongjie` 后由宿主自动发现 |
-| 本地命令 | 直接运行扫描器，再把结果交给任意模型 |
-| 手动粘贴 | 在无法运行本地命令的环境中粘贴工作材料或扫描结果 |
-
-当前版本重点验证 Git 项目和文档材料。产品设计会继续扩展普通文件、AI 对话导出、任务记录和更多工作输入。
-
-没有 Git 仓库时，可以直接扫描用户选定的 Markdown/TXT 材料：
+也可以直接运行独立文档扫描脚本：
 
 ```powershell
 python skills/zongjie/scripts/scan_documents.py `
@@ -172,37 +129,35 @@ python skills/zongjie/scripts/scan_documents.py `
   --budget detailed
 ```
 
-## 🔒 隐私与证据边界
+---
 
-- 扫描器默认只读，不主动联网，不读取业务源码全文。
-- 用户可以显式指定读取范围、时间、子目录、作者和文档。
-- 常见敏感文件名和配置路径会被尽力过滤。
-- 高敏场景可以将预览写到仓库外，在本地检查后再交给模型。
-- 进入宿主会话的内容会发送到用户配置的模型服务，可能是云端 API 或本地模型。
-- Git 和文档材料可以帮助定位工作痕迹，业务收益、用户效果和性能结果仍需要相应证据或用户确认。
+## 🧭 核心演示与证据地图
 
-完整数据流和漏洞报告方式见 [SECURITY.md](SECURITY.md)。
+Step 2 会强制停顿在 `EVIDENCE_REVIEW_REQUIRED`，把**有来源可查的客观痕迹**与**尚未证明的推断/冲突**左右拆开，用户删敏或补充数据后才进入 Step 3 成稿：
 
-## 🧪 示例、评测与开发检查
+![Step 2 Evidence Map 脱敏演示预览（合成演示样例）](docs/assets/evidence-map-demo.png)
 
-- [后端认证与限流复盘示例](examples/dev-backend-refactor/)
-- [工程、产品、设计、研究、运营五类样例](examples/role-samples/)
-- [公开仓库跨类型评测](evals/public-repos/README.md)
-- [OpenCode Beta 重放记录](evals/opencode/replay-record.md)
-- [通用安装器冒烟验证](evals/host-install/README.md)
-- [用户试用协议和反馈模板](evals/user-trial/)
-- [产品定位与增长重构研究](docs/research/08-通用定位与增长重构.md)
-- [发布检查清单](RELEASE-CHECKLIST.md)
+### 来源引用与严格校验
 
-运行完整检查：
+报告中的关键事实、数字和结果性表述支持绑定以下来源标识：
 
-```powershell
-.\scripts\check-release.ps1
+```text
+[[event:<commit-sha>]]
+[[doc:<relative-path>]]
 ```
 
-当前测试基线为 27/27。
+生成报告后可运行严格校验器，拦截未知引用以及没有来源支撑的数字/影响性表述：
 
-快速记录模式已经提供本地阶段快照脚本。报告完成并确认后，可以保存到 `.zongjie/checkpoints/`：
+```powershell
+python skills/zongjie/scripts/validate_report.py `
+  --report .\stage-report.md `
+  --evidence .\stage-preview.json `
+  --strict
+```
+
+### 阶段快照累计与显式公开分享卡
+
+确认无误的报告可保存到本地 `.zongjie/checkpoints/`（默认 `shareable_public: false`，不会公开）：
 
 ```powershell
 python skills/zongjie/scripts/save_checkpoint.py `
@@ -210,10 +165,11 @@ python skills/zongjie/scripts/save_checkpoint.py `
   --evidence .\stage-preview.json `
   --title "支付重试阶段" `
   --period "2026-W52" `
+  --id pay-retry-w52 `
   --confirmed
 ```
 
-后续可以汇总已确认快照：
+跨周期汇总已确认快照（自动去重）：
 
 ```powershell
 python skills/zongjie/scripts/rollup_checkpoints.py `
@@ -221,52 +177,99 @@ python skills/zongjie/scripts/rollup_checkpoints.py `
   --out-file .\stage-rollup.md
 ```
 
-如果确认某份快照可以公开分享，可以显式设置 `shareable_public: true` 后生成单文件 HTML 分享卡：
+仅当你确认某份快照已完全脱敏且手动将 `shareable_public` 改为 `true` 后，才可生成单文件 HTML 分享卡：
 
 ```powershell
 python skills/zongjie/scripts/render_share_card.py `
-  --checkpoint .\.zongjie\checkpoints\public-stage.json `
-  --out-file .\public-stage-card.html
+  --checkpoint .\.zongjie\checkpoints\pay-retry-w52.json `
+  --out-file .\pay-retry-card.html
 ```
 
-## 🛣️ 发展路线
+---
 
-### V0.1 Alpha
+## 🌐 宿主兼容与当前真实边界（`v0.1.0-alpha`）
 
-完成单仓库和文档材料扫描、Evidence Map、用户确认停顿、总结草稿、来源引用和本地隐私预览。
+| 维度 | 当前已验证状态 | 尚未验证 / 已知限制 |
+| --- | --- | --- |
+| **自动化检查** | `.\scripts\check-release.ps1` 基线 **27/27** 项测试通过 | 自动测试仅验证工程逻辑，不代表真实用户长期留存 |
+| **宿主验证** | **Codex CLI** 与 **OpenCode Terminal CLI** 完成端到端三步流程验证；通用 `skills` CLI 完成 Codex、Claude Code、Cursor、Gemini CLI、OpenCode 的安装映射冒烟验证 | Claude Code、Cursor、Gemini CLI 的端到端模型对话体验仍在收集真实反馈 |
+| **支持材料** | 本地 Git 仓库（`--no-merges` / 作者 / 时间 / 子目录筛选）、独立 Markdown/TXT 文档、手动粘贴脱敏文本 | 暂不支持自动读取云端聊天记录，暂不支持直接解析 Word/Excel/PPT 二进制文件 |
+| **演示样例** | 仓库内置 [后端重构示例](examples/dev-backend-refactor/) 与 [五类岗位脱敏样例](examples/role-samples/)（工程/产品/设计/研究/运营） | 内置样例均为脱敏或合成演示材料，不代表真实商业收益证明 |
 
-### V0.1.1 Beta
+---
 
-扩展通用安装和宿主验证，增加工程、产品、设计、研究、运营五类脱敏样例，记录输出质量和用户修改成本。
+## 🔒 隐私与安全审计边界
 
-### V0.2
+- **只读与零依赖**：扫描脚本仅依赖 Python 3.8+ 标准库，默认只读、不主动联网、不读取业务源码全文。
+- **可控范围与空气隔离预览**：支持显式指定 `--since`、`--until`、`--subpath`、`--author` 与 `--doc`；高敏场景可用 `--out-file` 将扫描 JSON 输出到仓库外，人工检查删敏后再交给模型。
+- **诚实告知云端数据流**：常见敏感文件名和配置路径会被尽力过滤，但**不能保证 100% 自动识别全部秘密**；且**一旦扫描摘要或粘贴文本进入宿主会话，内容仍会发往你所配置的模型服务（云端 API 或本地模型）**。试用前请务必使用公开项目或已脱敏材料。
 
-增加快速记录、阶段快照、跨周期聚合，以及面向不同读者的总结版本。当前版本已经提供本地快照和基础汇总脚本，后续继续完善宿主内快捷调用和多仓聚合。
+完整安全策略与数据流说明见 [SECURITY.md](SECURITY.md)。
 
-### V0.3+
+---
 
-扩展更多本地文件、AI 对话导出、岗位模板、分享卡和社区案例目录。Markdown/TXT 独立扫描与本地 HTML 分享卡已经提供，后续继续增加任务记录和 Office 文件输入。
+## 🧪 示例、评测与开发检查
 
-## 🤝 参与贡献
+- [后端认证与限流复盘示例](examples/dev-backend-refactor/)
+- [工程、产品、设计、研究、运营五类脱敏样例](examples/role-samples/)
+- [公开仓库跨类型评测](evals/public-repos/README.md)
+- [OpenCode Beta 重放记录](evals/opencode/replay-record.md)
+- [通用安装器冒烟验证](evals/host-install/README.md)
+- [用户试用协议和反馈模板](evals/user-trial/)
+- [发布检查清单](RELEASE-CHECKLIST.md)
 
-欢迎阅读 [贡献指南](CONTRIBUTING.md)，通过 Issue 和 Pull Request 参与改进。
-
-- 提交脱敏后的工作材料和前后输出示例
-- 提交产品、设计、研究、运营等岗位的模板建议
-- 补充宿主安装和兼容性验证记录
-- 报告来源绑定、隐私过滤和触发问题
-- 改进测试、文档和本地运行说明
-
-提交改动前请运行：
+运行本地完整发布检查：
 
 ```powershell
 .\scripts\check-release.ps1
 ```
 
+---
+
+## 🤝 参与贡献与反馈
+
+如果你试用了 `zongjie`，如果它帮你找回哪怕 1 项容易遗忘的工作，欢迎点个 ⭐ **Star** 支持！也欢迎通过 [Issues](https://github.com/haochase/ZongJie/issues) 或 [CONTRIBUTING.md](CONTRIBUTING.md) 参与：
+
+- 提交你在 Claude Code / Cursor / Codex / OpenCode 上的真实踩坑或兼容报告
+- 贡献脱敏后的岗位工作流样例与提示词模板
+- 报告来源绑定、作者归因或敏感路径过滤问题
+
+---
+
 ## 📜 许可证
 
 本项目使用 [MIT License](LICENSE)。
 
-## English
+---
 
-`zongjie` is an agent-agnostic work recap Skill. It turns scattered project materials, documents, task notes, and optional agent traces into reviewable stage updates, project retrospectives, deliverable summaries, and next-step plans.
+<a id="english-quickstart"></a>
+
+## 🌐 English Quickstart
+
+**`zongjie`** (`v0.1.0-alpha`, MIT) is an **agent-agnostic, source-verified work recap & retrospective Skill** for Claude Code, Codex CLI, OpenCode, Cursor, Gemini CLI, and other [Agent Skills](https://agentskills.io/)-compatible agents.
+
+Instead of letting an LLM hallucinate vague achievements or inflated metrics, `zongjie` enforces a **3-step auditable workflow**:
+
+1. **Read-Only Local Scan (Zero Third-Party Dependencies)**: Uses pure Python 3.8+ standard-library scripts to inspect user-selected local Git history (`--no-merges`, author/date/subpath filters) or standalone Markdown/TXT notes without reading full source code or making network calls.
+2. **Mandatory Evidence Map Hard-Stop (`EVIDENCE_REVIEW_REQUIRED`)**: Splits verified traces (`[[event:<commit-sha>]]`, `[[doc:<relative-path>]]`) from unproven claims, missing metrics, and conflicts so you can redact sensitive items or add real numbers before drafting.
+3. **Source-Linked Drafts, Strict Validation & Local Checkpoints**: Generates editable retrospectives and concise summaries, validates citations with `validate_report.py --strict`, and optionally saves confirmed snapshots to `.zongjie/checkpoints/` for cross-period rollups.
+
+### Install (One Command)
+
+```bash
+npx skills add haochase/ZongJie --skill zongjie
+```
+
+Or ask your coding agent directly:
+> Install the open-source Agent Skill `zongjie` from `https://github.com/haochase/ZongJie` (`npx skills add haochase/ZongJie --skill zongjie`), then guide me through a quick trial on sanitized notes or a public repo.
+
+### Try in 30 Seconds
+
+Ask your agent:
+> Use `zongjie` to review the last 30 days of this repository for an engineering retrospective. Show the scan scope first and stop at `EVIDENCE_REVIEW_REQUIRED` with a two-column Evidence Map before writing the final draft.
+
+### Security & Verification Status
+
+- **Auditability**: Zero `pip` dependencies; all scripts under `skills/zongjie/scripts/` use Python 3.8+ stdlib only and support air-gapped `--out-file` JSON preview outside the repo.
+- **Privacy Note**: Content sent into your agent chat still goes to your configured LLM provider; always start with public repos or sanitized notes.
+- **Verified Baseline**: `27/27` automated checks passing (`.\scripts\check-release.ps1`); end-to-end verified on Codex CLI and OpenCode Terminal CLI; installation smoke-tested via `skills` CLI across Codex, Claude Code, Cursor, Gemini CLI, and OpenCode.
