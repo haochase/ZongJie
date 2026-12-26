@@ -264,8 +264,24 @@ def document_modified_by_author(repo, doc, commits):
     return False
 
 
+def redact_identity(value):
+    """Hide email addresses while preserving a readable author name."""
+    value = str(value)
+    if "<" in value and ">" in value:
+        return re.sub(r"<[^>]+>", "<redacted>", value)
+    if re.search(r"\b[^\s@]+@[^\s@]+\.[^\s@]+\b", value):
+        return "<redacted>"
+    return value
+
+
+def redact_text(value):
+    return re.sub(r"\b[^\s@]+@[^\s@]+\.[^\s@]+\b", "<redacted>", str(value))
+
+
 def build_scan(args):
     started = time.perf_counter()
+    privacy_mode = getattr(args, "privacy", "standard")
+    strict_privacy = privacy_mode == "strict"
     repo = Path(args.repo).expanduser().resolve()
     if not repo.exists() or not repo.is_dir():
         raise ScanError("repo path does not exist or is not a directory")
@@ -365,7 +381,7 @@ def build_scan(args):
         source_id = "event:" + commit["sha"]
         event_rows.append({
             "source_id": source_id, "commit": commit["sha"], "date": commit["date"],
-            "author": commit_display(commit),
+            "author": redact_identity(commit_display(commit)) if strict_privacy else commit_display(commit),
             "author_classification": classify_author(commit_display(commit)),
             "title": commit["title"], "files_touched": len(commit["paths"]),
             "source_type": "observed",
@@ -447,13 +463,22 @@ def build_scan(args):
         "event_rows_total": len(event_rows), "documents_output": len(doc_rows),
         "output_bytes": 0, "duration_ms": 0,
     }
+    public_warnings = [redact_text(item) for item in warnings] if strict_privacy else warnings
+    public_top_authors = []
+    for author in top_authors:
+        public_author = redact_identity(author["author"]) if strict_privacy else author["author"]
+        public_top_authors.append({"author": public_author, "commits": author["commits"],
+                                  "classification": author["classification"]})
+    public_filters = [redact_identity(value) for value in selected_filters] if strict_privacy else selected_filters
     scan_meta = {
-        "repo": str(repo), "author_filter": selected_filters,
+        "repo": "<repo>" if strict_privacy else str(repo), "author_filter": public_filters,
+        "privacy_mode": privacy_mode,
         "time_range": {"since": args.since, "until": args.until},
-        "subpath": subpath, "warnings": warnings,
-        "repo_top_authors": top_authors,
+        "subpath": subpath, "warnings": public_warnings,
+        "repo_top_authors": public_top_authors,
         "author_filter_classification": [
-            {"author": value, "classification": classify_author(value)}
+            {"author": redact_identity(value) if strict_privacy else value,
+             "classification": classify_author(value)}
             for value in selected_filters
         ],
         "release_markers": release_markers(repo, since, until),
@@ -477,7 +502,9 @@ def build_scan(args):
 def sanitized_result(result, out_file):
     meta = result["scan_meta"]
     return {
-        "status": "ok", "out_file": str(out_file),
+        "status": "ok",
+        "out_file": "<out-file>" if meta.get("privacy_mode") == "strict" else str(out_file),
+        "privacy_mode": meta.get("privacy_mode", "standard"),
         "commits_scanned": result["observed_stats"]["commits_scanned"],
         "candidate_events_count": len(result["candidate_events"]),
         "document_sources_count": len(result["document_sources"]),
@@ -494,6 +521,8 @@ def build_parser():
     parser.add_argument("--subpath")
     parser.add_argument("--doc", action="append")
     parser.add_argument("--budget", choices=sorted(BUDGETS), default="standard")
+    parser.add_argument("--privacy", choices=("standard", "strict"), default="standard",
+                        help="strict mode redacts the repository path and author email from output")
     parser.add_argument("--out-file")
     return parser
 

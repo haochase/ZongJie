@@ -264,6 +264,18 @@ class ScanGitRepoTests(unittest.TestCase):
             second["scan_meta"]["metrics"].pop("duration_ms", None)
             self.assertEqual(first, second)
 
+    def test_strict_privacy_redacts_repo_path_and_author_email(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            fixture.commit("feat: private workspace", {"README.md": "# Private"})
+            code, result, _ = scan(directory, "--privacy", "strict")
+            self.assertEqual(code, 0)
+            self.assertEqual(result["scan_meta"]["privacy_mode"], "strict")
+            self.assertEqual(result["scan_meta"]["repo"], "<repo>")
+            self.assertEqual(result["scan_meta"]["author_filter"], ["Author A", "<redacted>"])
+            self.assertEqual(result["candidate_events"][0]["author"], "Author A <redacted>")
+            self.assertEqual(result["scan_meta"]["repo_top_authors"][0]["author"], "Author A <redacted>")
+
     def test_non_git_directory_returns_structured_error(self):
         with tempfile.TemporaryDirectory() as directory:
             code, result, stdout = scan(directory)

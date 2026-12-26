@@ -14,7 +14,8 @@ try {
         skills\zongjie\scripts\save_checkpoint.py `
         skills\zongjie\scripts\rollup_checkpoints.py `
         skills\zongjie\scripts\scan_documents.py `
-        skills\zongjie\scripts\render_share_card.py
+        skills\zongjie\scripts\render_share_card.py `
+        skills\zongjie\scripts\demo.py
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE
     }

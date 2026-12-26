@@ -40,6 +40,21 @@ class ScanDocumentsTests(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertIn("outside --root", result.stdout)
 
+    def test_strict_privacy_redacts_root_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "notes.md").write_text("# Notes\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "--root", str(root), "--privacy", "strict"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            data = json.loads(result.stdout)
+            self.assertEqual(data["scan_meta"]["privacy_mode"], "strict")
+            self.assertEqual(data["scan_meta"]["root"], "<root>")
+
 
 if __name__ == "__main__":
     unittest.main()

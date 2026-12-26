@@ -15,6 +15,8 @@ def build_parser():
     parser.add_argument("--root", help="Directory to scan")
     parser.add_argument("--pattern", default="**/*.md")
     parser.add_argument("--budget", choices=sorted(BUDGETS), default="standard")
+    parser.add_argument("--privacy", choices=("standard", "strict"), default="standard",
+                        help="strict mode redacts the selected root path from output")
     parser.add_argument("--out-file")
     return parser
 
@@ -53,6 +55,7 @@ def relative_name(path, root):
 
 def scan(args):
     root, paths = collect_files(args)
+    privacy_mode = getattr(args, "privacy", "standard")
     cap = BUDGETS[args.budget]["excerpt"]
     documents = []
     excluded = []
@@ -77,7 +80,8 @@ def scan(args):
     data = {
         "scan_meta": {
             "source_mode": "documents",
-            "root": str(root) if root else None,
+            "root": "<root>" if root and privacy_mode == "strict" else (str(root) if root else None),
+            "privacy_mode": privacy_mode,
             "budget": args.budget,
             "files_requested": len(paths),
             "files_returned": len(documents),
@@ -110,7 +114,9 @@ def main(argv=None):
                 raise ValueError("--out-file must be outside --root")
             output.parent.mkdir(parents=True, exist_ok=True)
             output.write_text(payload, encoding="utf-8")
-            print(json.dumps({"status": "written", "path": str(output), "documents": len(data["document_sources"])}, ensure_ascii=False))
+            output_label = "<out-file>" if args.privacy == "strict" else str(output)
+            print(json.dumps({"status": "written", "path": output_label,
+                              "documents": len(data["document_sources"])}, ensure_ascii=False))
         else:
             print(payload, end="")
         return 0

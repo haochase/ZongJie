@@ -16,7 +16,7 @@
 
 <p>
   <strong>中文</strong> · <a href="#english-quickstart">🌐 English Quickstart</a> |
-  <a href="#-30-秒零准备体验">⚡ 30 秒试吃</a> ·
+  <a href="#-30-秒看懂流程">⚡ 30 秒看懂流程</a> ·
   <a href="#-快速安装">🚀 快速安装</a> ·
   <a href="#-核心演示与证据地图">🧭 核心流程</a> ·
   <a href="#-隐私与安全审计边界">🔒 隐私边界</a> ·
@@ -80,9 +80,21 @@ npx skills add haochase/ZongJie --list
 
 ---
 
-## ⚡ 30 秒零准备体验
+## ⚡ 30 秒看懂流程
 
-还不想直接拿自己的工作仓库测试？装好 Skill 后，直接把下面这段**完全虚构的演示材料**整段复制发给你的 Agent，立刻看它如何停在 `EVIDENCE_REVIEW_REQUIRED` 拦截无依据数字：
+还不想直接拿自己的工作仓库测试？仓库自带的本地演示不读取你的文件，也不调用模型。先看证据地图：
+
+```powershell
+python skills/zongjie/scripts/demo.py
+```
+
+确认演示中的材料后，再看紧凑周报：
+
+```powershell
+python skills/zongjie/scripts/demo.py --confirmed
+```
+
+也可以把下面这段**完全虚构的演示材料**整段复制发给已经安装 Skill 的 Agent，体验真实的停顿流程：
 
 ```text
 请使用 zongjie 处理下面这段虚构的工作记录，先停在 EVIDENCE_REVIEW_REQUIRED 给我列出两栏“证据地图”（指出哪些是有依据的完成事项、哪些数字缺少证据支撑），等我确认后再生成阶段复盘草稿：
@@ -93,24 +105,26 @@ npx skills add haochase/ZongJie --list
 - 口头印象：导出速度好像快了好几倍，线上客诉应该降了不少（还没拉监控报表确认）
 ```
 
-> 预期效果：左栏只收录有日期/提交/文档依据的 3 项工作痕迹；右栏会把“速度好像快了好几倍、客诉降了不少”单独拎出来标为待确认项并停顿等待你回复。
+> 预期效果：左栏只收录有日期、提交或文档依据的工作痕迹；右栏会把“速度好像快了好几倍、客诉降了不少”单独拎出来标为待确认项并停顿等待你回复。
+
+完整步骤见 [快速开始](docs/quickstart.md)，可浏览的输入和输出见 [快速体验样例](examples/quickstart/)。
 
 ---
 
 ## 🧩 三个高频场景提示词（复制即用）
 
-### 1. 项目阶段复盘 / 年终述职实绩盘点（最推荐首发体验）
-
-```text
-请使用 zongjie，帮我梳理当前项目最近 30 天的工作记录（读者是技术负责人，目标是写一份阶段复盘与述职素材）。
-请严格按步骤先展示扫描范围并输出 EVIDENCE_REVIEW_REQUIRED 两栏证据地图（区分客观痕迹与待确认结果），等我核对回复后，再生成复盘初稿和 300 字以内摘要。
-```
-
-### 2. 每周同步周报 + 顺手存阶段快照
+### 1. 每周同步周报（最推荐首发体验）
 
 ```text
 请使用 zongjie，根据这个项目本周的工作材料整理一份给团队同步的周报。
 先列出 Evidence Map 让我确认，完成后生成进展摘要、风险与下周计划，并提示我如何保存为本地阶段快照。
+```
+
+### 2. 项目阶段复盘 / 年终述职实绩盘点
+
+```text
+请使用 zongjie，帮我梳理当前项目最近 30 天的工作记录（读者是技术负责人，目标是写一份阶段复盘与述职素材）。
+请严格按步骤先展示扫描范围并输出 EVIDENCE_REVIEW_REQUIRED 两栏证据地图（区分客观痕迹与待确认结果），等我核对回复后，再生成复盘初稿和 300 字以内摘要。
 ```
 
 ### 3. 没有 Git 仓库：纯 Markdown / TXT 笔记或文档整理（产品 / 设计 / 研究 / 运营）
@@ -126,6 +140,7 @@ npx skills add haochase/ZongJie --list
 python skills/zongjie/scripts/scan_documents.py `
   --root "C:\work\project-notes" `
   --pattern "**/*.md" `
+  --privacy strict `
   --budget detailed
 ```
 
@@ -191,7 +206,7 @@ python skills/zongjie/scripts/render_share_card.py `
 
 | 维度 | 当前已验证状态 | 尚未验证 / 已知限制 |
 | --- | --- | --- |
-| **自动化检查** | `.\scripts\check-release.ps1` 基线 **27/27** 项测试通过 | 自动测试仅验证工程逻辑，不代表真实用户长期留存 |
+| **自动化检查** | `.\scripts\check-release.ps1` 基线 **31/31** 项测试通过 | 自动测试仅验证工程逻辑，不代表真实用户长期留存 |
 | **宿主验证** | **Codex CLI** 与 **OpenCode Terminal CLI** 完成端到端三步流程验证；通用 `skills` CLI 完成 Codex、Claude Code、Cursor、Gemini CLI、OpenCode 的安装映射冒烟验证 | Claude Code、Cursor、Gemini CLI 的端到端模型对话体验仍在收集真实反馈 |
 | **支持材料** | 本地 Git 仓库（`--no-merges` / 作者 / 时间 / 子目录筛选）、独立 Markdown/TXT 文档、手动粘贴脱敏文本 | 暂不支持自动读取云端聊天记录，暂不支持直接解析 Word/Excel/PPT 二进制文件 |
 | **演示样例** | 仓库内置 [后端重构示例](examples/dev-backend-refactor/) 与 [五类岗位脱敏样例](examples/role-samples/)（工程/产品/设计/研究/运营） | 内置样例均为脱敏或合成演示材料，不代表真实商业收益证明 |
@@ -202,6 +217,7 @@ python skills/zongjie/scripts/render_share_card.py `
 
 - **只读与零依赖**：扫描脚本仅依赖 Python 3.8+ 标准库，默认只读、不主动联网、不读取业务源码全文。
 - **可控范围与空气隔离预览**：支持显式指定 `--since`、`--until`、`--subpath`、`--author` 与 `--doc`；高敏场景可用 `--out-file` 将扫描 JSON 输出到仓库外，人工检查删敏后再交给模型。
+- **严格隐私模式**：Git 和独立文档扫描器支持 `--privacy strict`，会隐藏扫描输出中的本机仓库路径、文档根目录和作者邮箱。文档相对路径仍用于来源定位。
 - **诚实告知云端数据流**：常见敏感文件名和配置路径会被尽力过滤，但**不能保证 100% 自动识别全部秘密**；且**一旦扫描摘要或粘贴文本进入宿主会话，内容仍会发往你所配置的模型服务（云端 API 或本地模型）**。试用前请务必使用公开项目或已脱敏材料。
 
 完整安全策略与数据流说明见 [SECURITY.md](SECURITY.md)。
@@ -210,6 +226,8 @@ python skills/zongjie/scripts/render_share_card.py `
 
 ## 🧪 示例、评测与开发检查
 
+- [快速开始与严格隐私模式](docs/quickstart.md)
+- [快速体验样例](examples/quickstart/)
 - [后端认证与限流复盘示例](examples/dev-backend-refactor/)
 - [工程、产品、设计、研究、运营五类脱敏样例](examples/role-samples/)
 - [公开仓库跨类型评测](evals/public-repos/README.md)
@@ -272,4 +290,4 @@ Ask your agent:
 
 - **Auditability**: Zero `pip` dependencies; all scripts under `skills/zongjie/scripts/` use Python 3.8+ stdlib only and support air-gapped `--out-file` JSON preview outside the repo.
 - **Privacy Note**: Content sent into your agent chat still goes to your configured LLM provider; always start with public repos or sanitized notes.
-- **Verified Baseline**: `27/27` automated checks passing (`.\scripts\check-release.ps1`); end-to-end verified on Codex CLI and OpenCode Terminal CLI; installation smoke-tested via `skills` CLI across Codex, Claude Code, Cursor, Gemini CLI, and OpenCode.
+- **Verified Baseline**: `31/31` automated checks passing (`.\scripts\check-release.ps1`); end-to-end verified on Codex CLI and OpenCode Terminal CLI; installation smoke-tested via `skills` CLI across Codex, Claude Code, Cursor, Gemini CLI, and OpenCode.

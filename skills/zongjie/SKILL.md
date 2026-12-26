@@ -1,11 +1,25 @@
 ---
 name: zongjie
-description: 用于总结、周报、阶段复盘、项目回顾、成果整理和下一步计划。适用于工程、产品、设计、研究、运营、教育和其他 AI 辅助工作，建立可核对的 evidence map 并生成可继续编辑的总结草稿。 Use for work recaps, weekly updates, project reviews, deliverable summaries, and next-step planning across AI-assisted workflows.
+description: 用于把用户选定的 Git、Markdown/TXT 或粘贴材料整理成有来源的周报、项目复盘、述职摘要和下一步计划。先展示可核对的 evidence map，等待用户确认后生成紧凑或详细草稿。适用于工程、产品、设计、研究、运营、教育和其他 AI 辅助工作。 Use for source-linked weekly updates, project retrospectives, work summaries, and next-step plans from user-selected Git or Markdown/TXT materials.
 ---
 
 # zongjie
 
 把用户提供的工作材料整理成可核验的阶段总结。当前版本优先读取本地 Git 提交、独立 Markdown/TXT 材料和用户提供的 AI 协作片段，也可以处理用户直接粘贴的材料。默认只读、先证据地图后写报告。宿主可以是任意支持 Agent Skills 或本地命令的 AI 工作流。
+
+## Product modes
+
+先根据用户意图选择最小工作模式：
+
+- **demo**：使用仓库内的虚构材料理解完整流程，不读取用户文件，也不调用模型。
+- **weekly**：优先生成短周报，保留完成事项、未验证结果、风险和下一步。
+- **retrospective**：生成完整项目或阶段复盘。
+- **portfolio**：生成作品说明、成果摘要或面向指定读者的版本。
+- **share**：只处理用户明确确认、允许公开的阶段快照。
+
+第一次真实使用优先使用 `weekly`。先完成 Evidence Map 确认，再生成紧凑版本，用户需要更完整内容时再扩展为详细复盘。
+
+仓库内的本地演示命令是 `python "<skill-dir>/scripts/demo.py"`。它只展示虚构材料，默认停在 Evidence Map。加上 `--confirmed` 可以查看紧凑周报示例。演示模式不读取用户文件，也不代表真实项目结果。
 
 ## State machine
 
@@ -27,9 +41,11 @@ description: 用于总结、周报、阶段复盘、项目回顾、成果整理�
 
 仓库在当前工作区之外，或需要写入任何文件时，展示目标路径和写入文件清单，并等待用户明确确认。`scan_git_repo.py` 默认只读。高敏预览使用工作区外的 `--out-file`，只把脱敏后的统计摘要写到 stdout。
 
-扫描命令调用本技能目录下的 `scripts/scan_git_repo.py`（设 `<skill-dir>` 为当前 `SKILL.md` 所在目录）：`python "<skill-dir>/scripts/scan_git_repo.py" --repo <path> [--author <name-or-email>] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--subpath path] [--doc <relative-doc-path>] [--budget compact|standard|detailed] [--out-file <preview-json-path>]`。
+扫描命令调用本技能目录下的 `scripts/scan_git_repo.py`（设 `<skill-dir>` 为当前 `SKILL.md` 所在目录）：`python "<skill-dir>/scripts/scan_git_repo.py" --repo <path> [--author <name-or-email>] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--subpath path] [--doc <relative-doc-path>] [--budget compact|standard|detailed] [--privacy standard|strict] [--out-file <preview-json-path>]`。
 
-没有 Git 仓库时，可以调用 `scripts/scan_documents.py --file <path> [--file <path>]` 或 `scripts/scan_documents.py --root <directory> --pattern "**/*.md"` 读取用户显式选择的 Markdown/TXT 材料。该脚本同样只读，并提供 `source_id` 供报告引用。
+高敏项目使用 `--privacy strict`，隐藏扫描输出中的本机仓库路径和作者邮箱。`--out-file` 仍应写到仓库外，并在交给模型前人工检查内容。
+
+没有 Git 仓库时，可以调用 `scripts/scan_documents.py --file <path> [--file <path>]` 或 `scripts/scan_documents.py --root <directory> --pattern "**/*.md" --privacy strict` 读取用户显式选择的 Markdown/TXT 材料。该脚本同样只读，并提供 `source_id` 供报告引用。
 
 若 Python 不可用，提供这个只读降级命令或请用户粘贴结果。
 

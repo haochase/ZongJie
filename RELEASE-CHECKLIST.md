@@ -4,9 +4,11 @@
 
 ## 当前已完成
 
-- `python -m unittest discover -s tests -v` 通过 27/27 项测试。
+- `python -m unittest discover -s tests -v` 通过 31/31 项测试。
 - `python -m py_compile` 通过扫描器和报告校验器。
 - `scan_git_repo.py --help` 可用，脚本不依赖第三方 Python 包。
+- 本地 `demo.py` 可以在不读取用户文件、不联网和不调用模型的情况下展示 Evidence Map 与紧凑周报。
+- Git 和独立文档扫描器支持 `--privacy strict`，隐藏本机路径和作者邮箱。
 - `scripts/check-release.ps1` 已把测试、编译、CLI 帮助和 `git diff --check` 串成一次检查。
 - Codex CLI 和 OpenCode Terminal CLI 已完成本地 Alpha/Beta 流程验证。
 - 五类公开 GitHub 仓库已完成扫描器与 OpenCode Step 2 评测，结果记录在 [`evals/public-repos/README.md`](evals/public-repos/README.md)。
