@@ -36,9 +36,61 @@ npx skills add haochase/ZongJie --skill zongjie
 
 如果使用本地 Git 仓库，补充仓库路径、时间范围、作者和目标读者。没有 Git 仓库时，可以提供用户明确选择的 Markdown/TXT 文件或目录。
 
-## 严格隐私模式
+## 年终汇报三步完整流程（自动整理 → 微操筛选 → 按文风出稿）
 
-本地敏感项目建议使用严格隐私模式。它会在扫描输出中隐藏本机仓库路径和作者邮箱，输出中的文档相对路径仍用于来源定位。
+如果你需要总结一个大阶段或一整年的工程成果（包含 Git 提交、需求/设计文档、脱敏 Agent 聊天导出、测试日志与截图资源），可以直接用统一扫描 + 微操工作流：
+
+```powershell
+# 0.（可选）仅探测本机是否有属于当前项目的 Claude Code / Codex / OpenCode 会话（只列元数据，不读正文）
+python skills/zongjie/scripts/discover_agent_chats.py --workspace <project-root>
+
+# 1. 自动扫描整个工程目录并按模块（M1/M2...）与功能点（M1-F1...）聚类（经确认后可加 --include-local-chats）
+python skills/zongjie/scripts/scan_workspace.py `
+  --workspace <project-root> `
+  --budget annual `
+  --out-file <outside-dir>\zongjie-workspace.json
+
+# 2. 生成可微操摘要，按编号排除非本人/不适合汇报的模块或功能，并锁定文风
+python skills/zongjie/scripts/curate_summary.py `
+  --input <outside-dir>\zongjie-workspace.json `
+  --exclude-module M3 `
+  --exclude-item M1-F2 `
+  --style executive `
+  --confirm `
+  --plan-out <outside-dir>\zongjie-confirmed.json
+```
+
+确认后将 `zongjie-confirmed.json` 交给 Agent 按 `annual-report` 模式与你指定的文风生成完整汇报稿件，并运行 `validate_report.py --strict` 校验全部 `event/doc/chat/log/asset` 引用。
+
+## 任意 Agent 的兼容路径
+
+如果你的 Agent 不会自动发现 Skill，先生成一个严格隐私的工作包，再把生成的 Markdown 文件完整粘贴给 Agent：
+
+```powershell
+python skills/zongjie/scripts/prepare_prompt.py `
+  --workspace <project-root> `
+  --mode annual-report `
+  --style "管理述职风" `
+  --out-file <outside-dir>\zongjie-agent-prompt.md
+```
+
+工作包包含扫描范围、可核对来源、待确认边界和周报输出契约。它不会调用模型，也不会把文件写入被扫描的仓库。
+
+没有 Git 仓库时，改用文档目录：
+
+```powershell
+python skills/zongjie/scripts/prepare_prompt.py `
+  --root <notes-directory> `
+  --pattern "**/*.md" `
+  --mode weekly `
+  --out-file <outside-root>\zongjie-agent-prompt.md
+```
+
+`share` 模式需要已有的 `shareable_public: true` 快照。先人工检查快照，再使用 `render_share_card.py` 生成公开文件。
+
+## 严格隐私模式（默认开启）
+
+`scan_git_repo.py`、`scan_documents.py` 和 `prepare_prompt.py` 均默认启用严格隐私模式（`--privacy strict`），会在扫描输出中隐藏本机仓库路径、文档根目录、作者邮箱，并对文档摘录中的常见邮箱、密钥样式、手机号及 Windows 路径执行脱敏，同时自动排除 `.opencode`、`.claude`、`.codex`、`.agents` 等 Agent 运行目录（文档相对路径仍用于来源定位）。仅在确需保留本机路径与邮箱做本地分析时，再显式传入 `--privacy standard`。
 
 ```powershell
 python skills/zongjie/scripts/scan_git_repo.py `

@@ -33,8 +33,12 @@ jobs:
           skills/zongjie/scripts/save_checkpoint.py
           skills/zongjie/scripts/rollup_checkpoints.py
           skills/zongjie/scripts/scan_documents.py
+          skills/zongjie/scripts/discover_agent_chats.py
+          skills/zongjie/scripts/scan_workspace.py
+          skills/zongjie/scripts/curate_summary.py
           skills/zongjie/scripts/render_share_card.py
           skills/zongjie/scripts/demo.py
+          skills/zongjie/scripts/prepare_prompt.py
 
       - name: Run deterministic demo
         run: |
@@ -42,3 +46,18 @@ jobs:
           python skills/zongjie/scripts/demo.py --confirmed > demo-report.md
           grep -q "EVIDENCE_REVIEW_REQUIRED" demo-evidence.txt
           grep -q "本周工作总结" demo-report.md
+
+  acceptance:
+    runs-on: windows-2022
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run acceptance checks
+        shell: pwsh
+        run: .\scripts\check-acceptance.ps1

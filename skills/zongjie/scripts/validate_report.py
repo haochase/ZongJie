@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 
-REFERENCE_PATTERN = re.compile(r"\[\[(event|doc):([^\]]+)\]\]")
+REFERENCE_PATTERN = re.compile(r"\[\[(event|doc|chat|log|asset):([^\]]+)\]\]")
 NUMBER_PATTERN = re.compile(r"(?<![A-Za-z])\d+(?:\.\d+)?%?(?![A-Za-z])")
 CLAIM_MARKERS = (
     "提升", "降低", "减少", "增加", "节省", "改善", "解决", "上线", "发布",
@@ -27,6 +27,11 @@ def load_evidence(path):
         source_id = document.get("source_id") or ("doc:" + document["path"])
         evidence_ids.add(source_id)
         evidence_ids.add("doc:" + document["path"])
+    for key, prefix in (("chat_sources", "chat"), ("log_sources", "log"), ("asset_sources", "asset")):
+        for item in data.get(key, []):
+            source_id = item.get("source_id") or (f"{prefix}:" + item["path"])
+            evidence_ids.add(source_id)
+            evidence_ids.add(f"{prefix}:" + item["path"])
     return data, evidence_ids
 
 

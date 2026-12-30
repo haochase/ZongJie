@@ -4,9 +4,10 @@
 import argparse
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
-from scan_git_repo import BUDGETS, extract_doc_context, sensitive_path
+from scan_git_repo import BUDGETS, extract_doc_context, runtime_path, sensitive_path
 
 
 def build_parser():
@@ -15,8 +16,8 @@ def build_parser():
     parser.add_argument("--root", help="Directory to scan")
     parser.add_argument("--pattern", default="**/*.md")
     parser.add_argument("--budget", choices=sorted(BUDGETS), default="standard")
-    parser.add_argument("--privacy", choices=("standard", "strict"), default="standard",
-                        help="strict mode redacts the selected root path from output")
+    parser.add_argument("--privacy", choices=("standard", "strict"), default="strict",
+                        help="strict mode (default) redacts root path and sensitive document content")
     parser.add_argument("--out-file")
     return parser
 
@@ -44,27 +45,36 @@ def collect_files(args):
     return root, sorted(unique, key=lambda item: str(item).lower())
 
 
-def relative_name(path, root):
+def relative_name(path, root, duplicate_names=None, index=0):
     if root:
         try:
             return path.relative_to(root).as_posix()
         except ValueError:
             pass
+    if duplicate_names and duplicate_names[path.name] > 1:
+        return "selected-%d/%s" % (index + 1, path.name)
     return path.name
 
 
 def scan(args):
     root, paths = collect_files(args)
-    privacy_mode = getattr(args, "privacy", "standard")
+    privacy_mode = getattr(args, "privacy", "strict")
     cap = BUDGETS[args.budget]["excerpt"]
     documents = []
     excluded = []
-    for path in paths:
-        relative = relative_name(path, root)
+    excluded_runtime = []
+    duplicate_names = Counter(path.name for path in paths) if root is None else None
+    for index, path in enumerate(paths):
+        relative = relative_name(path, root, duplicate_names, index)
+        if runtime_path(relative):
+            excluded_runtime.append(relative)
+            continue
         if sensitive_path(relative):
             excluded.append(relative)
             continue
-        headings, excerpt, line_count, line_start, line_end = extract_doc_context(path, cap)
+        headings, excerpt, line_count, line_start, line_end = extract_doc_context(
+            path, cap, redact=privacy_mode == "strict"
+        )
         source_id = "doc:" + relative
         documents.append({
             "source_id": source_id,
@@ -77,6 +87,11 @@ def scan(args):
             "excerpt_line_start": line_start,
             "excerpt_line_end": line_end,
         })
+    warnings = []
+    if excluded:
+        warnings.append("sensitive paths were skipped")
+    if excluded_runtime:
+        warnings.append("agent runtime paths were skipped")
     data = {
         "scan_meta": {
             "source_mode": "documents",
@@ -86,8 +101,9 @@ def scan(args):
             "files_requested": len(paths),
             "files_returned": len(documents),
             "excluded_sensitive_count": len(excluded),
+            "excluded_runtime_count": len(excluded_runtime),
             "excluded_paths": excluded,
-            "warnings": ["sensitive paths were skipped"] if excluded else [],
+            "warnings": warnings,
         },
         "observed_stats": {
             "documents_scanned": len(documents),

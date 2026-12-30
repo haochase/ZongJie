@@ -40,7 +40,7 @@
 
 - 原生路径可以完成一次总结
 - 原生路径没有自动形成 `EVIDENCE_REVIEW_REQUIRED` 停顿
-- 原生路径把 README、HANDOFF 和研究文档中的自述直接纳入总结，缺少 `observed`、`inferred`、`self_reported` 的强制分层
+- 原生路径把项目说明与过程文档中的自述直接纳入总结，缺少 `observed`、`inferred`、`self_reported` 的强制分层
 - 本次只有一个仓库和一次提示，没有盲审、重复样本或统计评分
 
 ## Acceptance boundary

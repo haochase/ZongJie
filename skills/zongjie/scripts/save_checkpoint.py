@@ -12,7 +12,7 @@ from pathlib import Path
 from validate_report import load_evidence, validate
 
 
-REFERENCE_PATTERN = re.compile(r"\[\[(?:event|doc):[^\]]+\]\]")
+REFERENCE_PATTERN = re.compile(r"\[\[(?:event|doc|chat|log|asset):[^\]]+\]\]")
 
 
 def slugify(value):

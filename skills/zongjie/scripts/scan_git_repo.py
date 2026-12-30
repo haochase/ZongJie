@@ -25,6 +25,7 @@ SENSITIVE_PATTERNS = [
     "*.secret", "*.token", "*.password", "*.credential",
     ".npmrc", ".pypirc", ".netrc",
 ]
+RUNTIME_PATH_SEGMENTS = {".opencode", ".claude", ".codex", ".agents"}
 BUDGETS = {
     "compact": {"events": 5, "docs": 4, "excerpt": 240},
     "standard": {"events": 10, "docs": 8, "excerpt": 500},
@@ -32,6 +33,14 @@ BUDGETS = {
 }
 HEADER_SEPARATOR = "\x1f"
 RECORD_SEPARATOR = "\x1e"
+EMAIL_PATTERN = re.compile(r"\b[^\s@]+@[^\s@]+\.[^\s@]+\b")
+SECRET_PATTERN = re.compile(
+    r"\b(api[_-]?key|token|secret|password|credential)\b\s*[:=]\s*[^\s,;]+",
+    re.IGNORECASE,
+)
+PHONE_PATTERN = re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)")
+WINDOWS_PATH_PATTERN = re.compile(r"\b[A-Za-z]:\\[^\s,;)]+")
+UNIX_HOME_PATH_PATTERN = re.compile(r"/(?:Users|home)/[^\s,;)]+")
 
 
 class ScanError(Exception):
@@ -57,6 +66,11 @@ def sensitive_path(path):
         if any(fnmatch.fnmatchcase(lowered, pattern.lower()) for pattern in SENSITIVE_PATTERNS):
             return True
     return False
+
+
+def runtime_path(path):
+    normalized = str(path).replace("\\", "/")
+    return any(segment.lower() in RUNTIME_PATH_SEGMENTS for segment in normalized.split("/"))
 
 
 def normalize_path(path):
@@ -187,7 +201,19 @@ def rank_commit(commit, paths):
     return score, signals, quality_for(title)
 
 
-def extract_doc_context(path, cap):
+def redact_sensitive_text(value):
+    value = re.sub(
+        r"-----BEGIN [^-]+ PRIVATE KEY-----.*?-----END [^-]+ PRIVATE KEY-----",
+        "<redacted-private-key>", str(value), flags=re.IGNORECASE | re.DOTALL,
+    )
+    value = SECRET_PATTERN.sub(lambda match: match.group(1) + "=<redacted-secret>", value)
+    value = EMAIL_PATTERN.sub("<redacted-email>", value)
+    value = PHONE_PATTERN.sub("<redacted-phone>", value)
+    value = WINDOWS_PATH_PATTERN.sub("<redacted-path>", value)
+    return UNIX_HOME_PATH_PATTERN.sub("<redacted-path>", value)
+
+
+def extract_doc_context(path, cap, redact=False):
     try:
         text = path.read_text(encoding="utf-8-sig", errors="replace")
     except OSError:
@@ -198,7 +224,11 @@ def extract_doc_context(path, cap):
         match = re.match(r"^\s{0,3}(#{1,6})\s+(.+?)\s*$", line)
         if match:
             headings.append(match.group(2))
+    if redact:
+        headings = [redact_sensitive_text(item) for item in headings]
     excerpt = " ".join(line.strip() for line in lines if line.strip())[:cap]
+    if redact:
+        excerpt = redact_sensitive_text(excerpt)
     excerpt_line_start = 0
     excerpt_line_end = 0
     consumed = 0
@@ -247,7 +277,7 @@ def auto_documents(tracked, subpath):
         root_doc = "/" not in relative and (name.startswith("readme") or name.startswith("changelog"))
         docs_doc = relative.startswith("docs/") and Path(relative).suffix.lower() in {".md", ".txt"}
         if (root_doc or docs_doc) and (root_doc or in_subpath(relative, subpath)):
-            if not sensitive_path(relative):
+            if not sensitive_path(relative) and not runtime_path(relative):
                 candidates.add(relative)
     return candidates
 
@@ -275,12 +305,12 @@ def redact_identity(value):
 
 
 def redact_text(value):
-    return re.sub(r"\b[^\s@]+@[^\s@]+\.[^\s@]+\b", "<redacted>", str(value))
+    return redact_sensitive_text(value)
 
 
 def build_scan(args):
     started = time.perf_counter()
-    privacy_mode = getattr(args, "privacy", "standard")
+    privacy_mode = getattr(args, "privacy", "strict")
     strict_privacy = privacy_mode == "strict"
     repo = Path(args.repo).expanduser().resolve()
     if not repo.exists() or not repo.is_dir():
@@ -320,11 +350,16 @@ def build_scan(args):
     all_commits = []
     scoped_commits = []
     excluded_count = 0
+    excluded_runtime_count = 0
     for commit in commits:
         original_paths = list(commit["paths"])
         commit_paths = [path for path in original_paths if in_subpath(path, subpath)]
         all_clean_paths = []
         for path in original_paths:
+            if runtime_path(path):
+                if in_subpath(path, subpath):
+                    excluded_runtime_count += 1
+                continue
             if sensitive_path(path):
                 if in_subpath(path, subpath):
                     excluded_count += 1
@@ -335,6 +370,8 @@ def build_scan(args):
             continue
         clean_paths = []
         for path in commit_paths:
+            if runtime_path(path):
+                continue
             if sensitive_path(path):
                 # The path was counted while building all_commits.
                 continue
@@ -370,6 +407,8 @@ def build_scan(args):
         warnings.append("author filter matched 0 commits; repo_top_authors: " + ", ".join(item["author"] for item in top_authors))
     if excluded_count:
         warnings.append("sensitive paths were skipped")
+    if excluded_runtime_count:
+        warnings.append("agent runtime paths were skipped")
     if len(top_authors) > 1 and not selected_filters:
         matched = []
     matched_all = [commit for commit in all_commits if author_matches(commit, selected_filters)]
@@ -383,10 +422,14 @@ def build_scan(args):
             "source_id": source_id, "commit": commit["sha"], "date": commit["date"],
             "author": redact_identity(commit_display(commit)) if strict_privacy else commit_display(commit),
             "author_classification": classify_author(commit_display(commit)),
-            "title": commit["title"], "files_touched": len(commit["paths"]),
+            "title": redact_sensitive_text(commit["title"]) if strict_privacy else commit["title"],
+            "files_touched": len(commit["paths"]),
             "source_type": "observed",
             "source_refs": [source_id],
-            "touched_paths_sample": sorted(commit["paths"])[:20],
+            "touched_paths_sample": [
+                redact_sensitive_text(path) if strict_privacy else path
+                for path in sorted(commit["paths"])[:20]
+            ],
             "candidate_modules": module_names(commit["paths"]),
             "signal_quality": quality, "signals": signals, "rank_score": score,
         })
@@ -423,6 +466,10 @@ def build_scan(args):
             warnings.append("sensitive document path was skipped")
             excluded_count += 1
             continue
+        if runtime_path(relative):
+            warnings.append("agent runtime document path was skipped")
+            excluded_runtime_count += 1
+            continue
         if candidate.is_file():
             docs.add(relative)
             explicit_relative.add(relative)
@@ -431,7 +478,7 @@ def build_scan(args):
         if sensitive_path(relative) or (tracked and relative not in tracked and relative not in explicit_relative):
             continue
         headings, excerpt, line_count, excerpt_line_start, excerpt_line_end = extract_doc_context(
-            repo / relative, budget["excerpt"]
+            repo / relative, budget["excerpt"], redact=strict_privacy
         )
         period_modified = document_modified_by_author(repo, relative, matched_all)
         doc_rows.append({
@@ -474,7 +521,8 @@ def build_scan(args):
         "repo": "<repo>" if strict_privacy else str(repo), "author_filter": public_filters,
         "privacy_mode": privacy_mode,
         "time_range": {"since": args.since, "until": args.until},
-        "subpath": subpath, "warnings": public_warnings,
+        "subpath": redact_sensitive_text(subpath) if strict_privacy and subpath else subpath,
+        "warnings": public_warnings,
         "repo_top_authors": public_top_authors,
         "author_filter_classification": [
             {"author": redact_identity(value) if strict_privacy else value,
@@ -483,7 +531,8 @@ def build_scan(args):
         ],
         "release_markers": release_markers(repo, since, until),
         "excluded_patterns": SENSITIVE_PATTERNS,
-        "excluded_sensitive_count": excluded_count, "budget": args.budget,
+        "excluded_sensitive_count": excluded_count,
+        "excluded_runtime_count": excluded_runtime_count, "budget": args.budget,
         "metrics": metrics,
     }
     result = {
@@ -521,8 +570,8 @@ def build_parser():
     parser.add_argument("--subpath")
     parser.add_argument("--doc", action="append")
     parser.add_argument("--budget", choices=sorted(BUDGETS), default="standard")
-    parser.add_argument("--privacy", choices=("standard", "strict"), default="standard",
-                        help="strict mode redacts the repository path and author email from output")
+    parser.add_argument("--privacy", choices=("standard", "strict"), default="strict",
+                        help="strict mode (default) redacts repository path, author email, and sensitive excerpts")
     parser.add_argument("--out-file")
     return parser
 

@@ -2,16 +2,16 @@
 
 # 🧾 zongjie
 
-### 别让 AI 凭空瞎编你的总结——先从项目记录里理出“证据地图”，再写复盘、述职和周报
+### 别让 AI 凭空瞎编你的总结——先自动整理全年/阶段工程痕迹并分模块微操，再按你的文风生成带证据的完整汇报
 
-适用于 Claude Code、Codex、OpenCode、Cursor 等支持 Agent Skills 的工具。只读扫描本地 Git 提交与 Markdown/TXT 工作笔记，把「可查事实」「AI 推断」和「待确认数字」分开核对后，再生成带来源引用的阶段复盘、述职素材、周报草稿与本地快照。
+适用于 Claude Code、Codex、OpenCode、Cursor 等支持 Agent Skills 的工具。只读扫描工程目录中的 Git 提交、需求变更/设计文档、脱敏 Agent 聊天记录、开发测试日志与截图素材，先生成带模块编号的可微操「证据摘要」，等你排除非本人范围、调整模块并指定文风后，再生成有据可查的年终汇报、阶段复盘、周报草稿与本地快照。
 
 <p>
   <a href="https://github.com/haochase/ZongJie/stargazers"><img src="https://img.shields.io/github/stars/haochase/ZongJie?style=flat-square&logo=github" alt="GitHub stars"></a>
   <a href="https://github.com/haochase/ZongJie/network/members"><img src="https://img.shields.io/github/forks/haochase/ZongJie?style=flat-square&logo=github" alt="GitHub forks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg?style=flat-square" alt="MIT License"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.8%2B%20Stdlib%20Only-blue.svg?style=flat-square" alt="Python 3.8+ Stdlib Only"></a>
-  <a href="RELEASE-CHECKLIST.md"><img src="https://img.shields.io/badge/status-v0.1.0--alpha-orange.svg?style=flat-square" alt="Alpha status"></a>
+  <a href="RELEASE-CHECKLIST.md"><img src="https://img.shields.io/badge/status-v0.2.0--alpha-orange.svg?style=flat-square" alt="Alpha status"></a>
 </p>
 
 <p>
@@ -113,21 +113,21 @@ python skills/zongjie/scripts/demo.py --confirmed
 
 ## 🧩 三个高频场景提示词（复制即用）
 
-### 1. 每周同步周报（最推荐首发体验）
+### 1. 年终汇报 / 阶段成果完整报告（自动整理 → 微操筛选 → 按文风出稿）
+
+```text
+请使用 zongjie，自动整理当前工程目录这一年的工作痕迹（Git 提交、需求/设计文档、聊天导出记录、测试日志和截图素材）。
+先按模块和功能编号输出 EVIDENCE_REVIEW_REQUIRED 摘要让我微操（我需要排除非本人负责和不适合汇报的模块），确认后再按「管理述职风」生成带测试日志和截图清单的完整年终汇报。
+```
+
+### 2. 每周同步周报 + 顺手存阶段快照
 
 ```text
 请使用 zongjie，根据这个项目本周的工作材料整理一份给团队同步的周报。
 先列出 Evidence Map 让我确认，完成后生成进展摘要、风险与下周计划，并提示我如何保存为本地阶段快照。
 ```
 
-### 2. 项目阶段复盘 / 年终述职实绩盘点
-
-```text
-请使用 zongjie，帮我梳理当前项目最近 30 天的工作记录（读者是技术负责人，目标是写一份阶段复盘与述职素材）。
-请严格按步骤先展示扫描范围并输出 EVIDENCE_REVIEW_REQUIRED 两栏证据地图（区分客观痕迹与待确认结果），等我核对回复后，再生成复盘初稿和 300 字以内摘要。
-```
-
-### 3. 没有 Git 仓库：纯 Markdown / TXT 笔记或文档整理（产品 / 设计 / 研究 / 运营）
+### 3. 没有 Git 仓库：纯 Markdown / TXT 笔记或工程文件夹整理（产品 / 设计 / 研究 / 运营）
 
 ```text
 请使用 zongjie 扫描我指定的本地 Markdown/TXT 文档目录（无需 Git），整理方案演进、关键决策、仍需确认的问题与下一步计划。
@@ -154,14 +154,27 @@ Step 2 会强制停顿在 `EVIDENCE_REVIEW_REQUIRED`，把**有来源可查的�
 
 ### 来源引用与严格校验
 
-报告中的关键事实、数字和结果性表述支持绑定以下来源标识：
+报告中的关键事实、数字、测试结果与配图资源支持绑定 5 类来源标识：
 
 ```text
 [[event:<commit-sha>]]
 [[doc:<relative-path>]]
+[[chat:<relative-path>]]
+[[log:<relative-path>]]
+[[asset:<relative-path>]]
 ```
 
-生成报告后可运行严格校验器，拦截未知引用以及没有来源支撑的数字/影响性表述：
+也支持命令行分模块整理与微操筛选（排除非本人模块、合并/重命名模块、补充真实指标并锁定文风）：
+
+```powershell
+# 1. 自动扫描整个工程目录并按模块聚合（支持全年 annual 预算）
+python skills/zongjie/scripts/scan_workspace.py --workspace . --budget annual --out-file ..\workspace-evidence.json
+
+# 2. 渲染带编号摘要并按需微操（例如排除 M3、合并模块、锁定文风）
+python skills/zongjie/scripts/curate_summary.py --input ..\workspace-evidence.json --exclude-module M3 --style executive --confirm --plan-out ..\curated-plan.json
+```
+
+生成报告后可运行严格校验器，拦截未知引用（包括已被微操排除的条目）以及没有来源支撑的数字/影响性表述：
 
 ```powershell
 python skills/zongjie/scripts/validate_report.py `
@@ -202,13 +215,13 @@ python skills/zongjie/scripts/render_share_card.py `
 
 ---
 
-## 🌐 宿主兼容与当前真实边界（`v0.1.0-alpha`）
+## 🌐 宿主兼容与当前真实边界（`v0.2.0-alpha`）
 
 | 维度 | 当前已验证状态 | 尚未验证 / 已知限制 |
 | --- | --- | --- |
-| **自动化检查** | `.\scripts\check-release.ps1` 基线 **31/31** 项测试通过 | 自动测试仅验证工程逻辑，不代表真实用户长期留存 |
+| **自动化检查** | `.\scripts\check-release.ps1` 与 `.\scripts\check-acceptance.ps1` 基线 **50/50** 项测试通过 | 自动测试仅验证工程逻辑，不代表真实用户长期留存 |
 | **宿主验证** | **Codex CLI** 与 **OpenCode Terminal CLI** 完成端到端三步流程验证；通用 `skills` CLI 完成 Codex、Claude Code、Cursor、Gemini CLI、OpenCode 的安装映射冒烟验证 | Claude Code、Cursor、Gemini CLI 的端到端模型对话体验仍在收集真实反馈 |
-| **支持材料** | 本地 Git 仓库（`--no-merges` / 作者 / 时间 / 子目录筛选）、独立 Markdown/TXT 文档、手动粘贴脱敏文本 | 暂不支持自动读取云端聊天记录，暂不支持直接解析 Word/Excel/PPT 二进制文件 |
+| **支持材料** | 统一工程扫描（Git 仓库、需求/设计 Markdown/TXT、工程内脱敏聊天导出、**经两步授权导入的本机当前项目 Claude Code/Codex/OpenCode 会话摘要**、测试/开发日志、截图/演示资源）、独立文档扫描、手动粘贴脱敏文本 | 不抓取无本地文件的纯网页云端聊天库，暂不支持直接解析 Word/Excel/PPT 二进制文件 |
 | **演示样例** | 仓库内置 [后端重构示例](examples/dev-backend-refactor/) 与 [五类岗位脱敏样例](examples/role-samples/)（工程/产品/设计/研究/运营） | 内置样例均为脱敏或合成演示材料，不代表真实商业收益证明 |
 
 ---
@@ -217,7 +230,7 @@ python skills/zongjie/scripts/render_share_card.py `
 
 - **只读与零依赖**：扫描脚本仅依赖 Python 3.8+ 标准库，默认只读、不主动联网、不读取业务源码全文。
 - **可控范围与空气隔离预览**：支持显式指定 `--since`、`--until`、`--subpath`、`--author` 与 `--doc`；高敏场景可用 `--out-file` 将扫描 JSON 输出到仓库外，人工检查删敏后再交给模型。
-- **严格隐私模式**：Git 和独立文档扫描器支持 `--privacy strict`，会隐藏扫描输出中的本机仓库路径、文档根目录和作者邮箱。文档相对路径仍用于来源定位。
+- **严格隐私模式（默认开启）**：Git 与独立文档扫描器及工作包脚本均默认启用 `--privacy strict`，自动隐藏扫描输出中的本机仓库路径、文档根目录、作者邮箱，并对文档摘录中的常见邮箱、密钥样式、手机号与 Windows 路径脱敏，同时默认排除 `.opencode`、`.claude`、`.codex`、`.agents` 等 Agent 运行目录。确需保留本机路径或邮箱时可显式传入 `--privacy standard`；文档相对路径仍用于来源定位。
 - **诚实告知云端数据流**：常见敏感文件名和配置路径会被尽力过滤，但**不能保证 100% 自动识别全部秘密**；且**一旦扫描摘要或粘贴文本进入宿主会话，内容仍会发往你所配置的模型服务（云端 API 或本地模型）**。试用前请务必使用公开项目或已脱敏材料。
 
 完整安全策略与数据流说明见 [SECURITY.md](SECURITY.md)。
@@ -228,6 +241,8 @@ python skills/zongjie/scripts/render_share_card.py `
 
 - [快速开始与严格隐私模式](docs/quickstart.md)
 - [快速体验样例](examples/quickstart/)
+- [跨宿主 Agent 工作包](docs/quickstart.md#任意-agent-的兼容路径)
+- [自动验收脚本](scripts/check-acceptance.ps1)
 - [后端认证与限流复盘示例](examples/dev-backend-refactor/)
 - [工程、产品、设计、研究、运营五类脱敏样例](examples/role-samples/)
 - [公开仓库跨类型评测](evals/public-repos/README.md)
@@ -264,7 +279,7 @@ python skills/zongjie/scripts/render_share_card.py `
 
 ## 🌐 English Quickstart
 
-**`zongjie`** (`v0.1.0-alpha`, MIT) is an **agent-agnostic, source-verified work recap & retrospective Skill** for Claude Code, Codex CLI, OpenCode, Cursor, Gemini CLI, and other [Agent Skills](https://agentskills.io/)-compatible agents.
+**`zongjie`** (`v0.2.0-alpha`, MIT) is an **agent-agnostic, source-verified work recap & retrospective Skill** for Claude Code, Codex CLI, OpenCode, Cursor, Gemini CLI, and other [Agent Skills](https://agentskills.io/)-compatible agents.
 
 Instead of letting an LLM hallucinate vague achievements or inflated metrics, `zongjie` enforces a **3-step auditable workflow**:
 
@@ -290,4 +305,4 @@ Ask your agent:
 
 - **Auditability**: Zero `pip` dependencies; all scripts under `skills/zongjie/scripts/` use Python 3.8+ stdlib only and support air-gapped `--out-file` JSON preview outside the repo.
 - **Privacy Note**: Content sent into your agent chat still goes to your configured LLM provider; always start with public repos or sanitized notes.
-- **Verified Baseline**: `31/31` automated checks passing (`.\scripts\check-release.ps1`); end-to-end verified on Codex CLI and OpenCode Terminal CLI; installation smoke-tested via `skills` CLI across Codex, Claude Code, Cursor, Gemini CLI, and OpenCode.
+- **Verified Baseline**: `50/50` automated checks passing (`.\scripts\check-release.ps1` & `.\scripts\check-acceptance.ps1`); supports unified workspace module scanning (`scan_workspace.py`), opt-in project-scoped local Agent chat discovery (`discover_agent_chats.py`), interactive module/feature curation (`curate_summary.py`), annual report style guide, and 5-type citation validation (`event/doc/chat/log/asset`).

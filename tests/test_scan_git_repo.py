@@ -147,7 +147,7 @@ class ScanGitRepoTests(unittest.TestCase):
             env["GIT_CONFIG_GLOBAL"] = str(global_config)
             _, result, _ = scan(directory, env=env)
             self.assertEqual(result["observed_stats"]["commits_scanned"], 1)
-            self.assertEqual(result["candidate_events"][0]["author"], "Author B <b@example.com>")
+            self.assertEqual(result["candidate_events"][0]["author"], "Author B <redacted>")
             self.assertTrue(any("multiple authors exist" in warning
                                 for warning in result["scan_meta"]["warnings"]))
 
@@ -275,6 +275,65 @@ class ScanGitRepoTests(unittest.TestCase):
             self.assertEqual(result["scan_meta"]["author_filter"], ["Author A", "<redacted>"])
             self.assertEqual(result["candidate_events"][0]["author"], "Author A <redacted>")
             self.assertEqual(result["scan_meta"]["repo_top_authors"][0]["author"], "Author A <redacted>")
+
+    def test_strict_privacy_redacts_sensitive_document_excerpt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            fixture.commit("docs: private notes", {
+                "README.md": (
+                    "# Notes\n"
+                    "# Contact alice@example.com\n"
+                    "Contact alice@example.com. API_KEY=abc123. Phone 13800138000.\n"
+                    "Local path E:\\private\\notes.md\n"
+                )
+            })
+            code, result, _ = scan(directory, "--privacy", "strict")
+            self.assertEqual(code, 0)
+            excerpt = result["document_sources"][0]["excerpt"]
+            self.assertNotIn("alice@example.com", excerpt)
+            self.assertNotIn("abc123", excerpt)
+            self.assertNotIn("13800138000", excerpt)
+            self.assertNotIn("E:\\private\\notes.md", excerpt)
+            self.assertIn("<redacted-email>", excerpt)
+            self.assertIn("<redacted-secret>", excerpt)
+            self.assertIn("<redacted-phone>", excerpt)
+            self.assertIn("<redacted-path>", excerpt)
+            self.assertNotIn("alice@example.com", " ".join(result["document_sources"][0]["headings"]))
+
+    def test_agent_runtime_paths_are_excluded_from_work_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            fixture.commit("feat: install skill and add source", {
+                ".opencode/skills/zongjie/SKILL.md": "runtime instructions",
+                ".agents/skills/example/SKILL.md": "runtime instructions",
+                "src/export_queue.py": "source work",
+            })
+            code, result, _ = scan(directory, "--privacy", "strict")
+            self.assertEqual(code, 0)
+            self.assertEqual(result["observed_stats"]["files_touched"], 1)
+            paths = result["candidate_events"][0]["touched_paths_sample"]
+            self.assertEqual(paths, ["src/export_queue.py"])
+            self.assertEqual(result["scan_meta"]["excluded_runtime_count"], 2)
+            self.assertTrue(any("agent runtime paths" in warning
+                                for warning in result["scan_meta"]["warnings"]))
+
+    def test_default_privacy_mode_is_strict_and_standard_can_be_opted_in(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = GitFixture(directory)
+            fixture.commit("feat: privacy default", {"README.md": "# Notes\nContact alice@example.com.\n"})
+            code, default_result, _ = scan(directory)
+            self.assertEqual(code, 0)
+            self.assertEqual(default_result["scan_meta"]["privacy_mode"], "strict")
+            self.assertEqual(default_result["scan_meta"]["repo"], "<repo>")
+            self.assertEqual(default_result["candidate_events"][0]["author"], "Author A <redacted>")
+            self.assertIn("<redacted-email>", default_result["document_sources"][0]["excerpt"])
+
+            code_std, standard_result, _ = scan(directory, "--privacy", "standard")
+            self.assertEqual(code_std, 0)
+            self.assertEqual(standard_result["scan_meta"]["privacy_mode"], "standard")
+            self.assertEqual(standard_result["scan_meta"]["repo"], str(Path(directory).resolve()))
+            self.assertEqual(standard_result["candidate_events"][0]["author"], "Author A <a@example.com>")
+            self.assertIn("alice@example.com", standard_result["document_sources"][0]["excerpt"])
 
     def test_non_git_directory_returns_structured_error(self):
         with tempfile.TemporaryDirectory() as directory:
